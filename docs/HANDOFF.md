@@ -7,6 +7,15 @@
 - 权威位置：代码 → 本仓库；需求 → 资料库（链接见 PRD.md）
 - **下载地址（给用户/真机）**：<https://github.com/Adonhb/onetap/releases/download/v0.1.0-debug/onetap-debug.apk>
 
+## 下次上机先看这 6 条
+
+1. 先读本页，再看 [ENVIRONMENT.md](ENVIRONMENT.md)；与环境相关的坑别重新踩一遍。
+2. **别装 JDK / Gradle / Android SDK**。本地编不了，唯一出包路径是 push → CI。
+3. 推代码用 `git`（凭证在开发机的 Windows 凭证管理器里，`clone` + `push` 直接过）。GitHub 连接器是只读的，别在它身上耗时间。
+4. **给用户的包必须挂 Release**，不要只给 Actions artifact 链接——artifact 要登录 GitHub 才能下，用户会说「找不到包」。
+5. 会话不留存：想清楚的事必须落到 git 或资料库，只存在对话里等于没做。
+6. 现役 PAT 曾在聊天里明文出现，记得轮换（fine-grained，仅 onetap，Contents + Workflows R/W）。
+
 ## 当前状态
 
 | 模块 | 状态 | 说明 |
