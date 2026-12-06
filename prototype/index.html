@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2ef">
+<title>one-tap 交互原型</title>
+<style>
+  :root{
+    --bg:#f2f2ef;
+    --card:#ffffff;
+    --ink:#1b1b1f;
+    --sub:#8a8a90;
+    --line:#e7e7e3;
+    --ok:#2e9e62;
+    --pass:#d24b45;
+    --soft:#f6f6f4;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px 16px;
+  }
+  .stage{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;max-width:820px}
+
+  .phone{
+    position:relative;
+    width:376px;
+    height:744px;
+    background:var(--card);
+    border-radius:38px;
+    border:1px solid var(--line);
+    box-shadow:0 24px 60px -24px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.04);
+    overflow:hidden;
+    flex:0 0 auto;
+  }
+  .screen{position:absolute;inset:0;padding:26px 20px 20px;display:flex;flex-direction:column}
+
+  .statusbar{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:18px;letter-spacing:.2px}
+
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .habit{font-size:19px;font-weight:600;letter-spacing:-.2px;margin:0}
+  .sub{font-size:12px;color:var(--sub);margin:3px 0 0}
+  .head-right{display:flex;align-items:center;gap:6px;padding-top:2px}
+  .badge{
+    font-size:11px;color:var(--ink);
+    background:var(--soft);
+    border:1px solid var(--line);
+    border-radius:999px;padding:4px 9px;white-space:nowrap;
+  }
+  .gear{
+    border:0;background:transparent;color:var(--sub);font-size:12px;
+    padding:4px 2px;cursor:pointer
+  }
+
+  .monthbar{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+  .month-label{font-size:13px;font-weight:500}
+  .nav{border:0;background:transparent;color:var(--sub);font-size:18px;line-height:1;padding:4px 10px;cursor:pointer;border-radius:8px}
+  .nav:hover{background:var(--soft)}
+
+  .weekhead{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px}
+  .weekhead span{font-size:10px;color:var(--sub);text-align:center;padding:2px 0}
+
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+
+  .cell{
+    position:relative;
+    aspect-ratio:1/1;
+    border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:transform .08s ease;
+  }
+  .cell:active{transform:scale(.94)}
+  .cell.empty{cursor:default;pointer-events:none}
+
+  .cell.ok{background:var(--ok);color:#fff}
+  .cell.pass{background:var(--pass);color:#fff}
+  .cell.blank{border-color:var(--line);color:var(--ink)}
+  .cell.rest{color:#c3c3c0}
+  .cell.future{color:#d2d2ce}
+  .cell.today{outline:1.5px solid var(--ink);outline-offset:1px}
+  .cell.today.blank{border-color:transparent}
+
+  .cell .mark{
+    position:absolute;bottom:3px;font-size:7px;letter-spacing:.4px;
+    opacity:.85;font-weight:600
+  }
+  .cell.ok .mark,.cell.pass .mark{color:rgba(255,255,255,.9)}
+
+  .legend{display:flex;gap:16px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--sub)}
+  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+  .legend .sw-ok{background:var(--ok)}
+  .legend .sw-pass{background:var(--pass)}
+  .legend .sw-blank{border:1px solid var(--line)}
+
+  .notif{
+    position:absolute;left:12px;right:12px;top:12px;
+    background:rgba(255,255,255,.97);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:13px 14px;
+    box-shadow:0 12px 28px -12px rgba(0,0,0,.22);
+    transform:translateY(-140%);
+    transition:transform .32s cubic-bezier(.22,.9,.3,1);
+    z-index:60;
+    backdrop-filter:blur(8px);
+  }
+  .notif.show{transform:translateY(0)}
+  .notif-top{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--sub);margin-bottom:7px}
+  .dot{width:13px;height:13px;border-radius:4px;background:var(--ok)}
+  .notif-title{font-size:13.5px;font-weight:600;margin:0 0 2px}
+  .notif-text{font-size:12px;color:var(--sub);margin:0}
+  .notif-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:11px}
+  .act{
+    font-size:12px;font-weight:500;padding:6px 15px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;cursor:pointer
+  }
+  .act.ok{color:var(--ok);border-color:rgba(46,158,98,.35)}
+  .act.pass{color:var(--pass);border-color:rgba(210,75,69,.35)}
+  .act:active{transform:scale(.96)}
+
+  .mask{position:absolute;inset:0;background:rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .22s;z-index:70}
+  .mask.show{opacity:1;pointer-events:auto}
+
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;
+    background:var(--card);
+    border-radius:22px 22px 38px 38px;
+    padding:16px 18px 26px;
+    transform:translateY(104%);
+    transition:transform .28s cubic-bezier(.22,.9,.3,1);
+    z-index:80;
+    border-top:1px solid var(--line);
+  }
+  .sheet.show{transform:translateY(0)}
+  .sheet h3{margin:0;font-size:14px;font-weight:600}
+  .sheet .hint{font-size:12px;color:var(--sub);margin:4px 0 12px}
+  .sheet .row{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:11px 0;border-top:1px solid var(--line)
+  }
+  .sheet .row:first-of-type{border-top:0}
+  .sheet .row-label{font-size:13px}
+  .sheet .row-sub{font-size:11px;color:var(--sub);margin-top:2px}
+  .choice{
+    display:block;width:100%;text-align:left;background:var(--soft);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:8px
+  }
+  .choice .k{font-weight:600}
+  .choice[disabled]{opacity:.4;cursor:not-allowed}
+  .choice.ok .k{color:var(--ok)}
+  .choice.pass .k{color:var(--pass)}
+  .close{display:block;width:100%;background:transparent;border:0;color:var(--sub);font-size:12px;padding:8px;cursor:pointer}
+
+  .toggle{
+    width:38px;height:22px;border-radius:999px;background:#dcdcd8;position:relative;
+    cursor:pointer;transition:background .18s;flex:0 0 auto;border:0
+  }
+  .toggle.on{background:var(--ok)}
+  .toggle span{
+    position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+    background:#fff;transition:left .18s;box-shadow:0 1px 2px rgba(0,0,0,.15)
+  }
+  .toggle.on span{left:18px}
+
+  .aside{width:300px;font-size:12.5px;line-height:1.75;color:var(--sub)}
+  .aside h1{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 4px}
+  .aside p{margin:0 0 12px}
+  .aside ul{margin:0 0 16px;padding-left:16px}
+  .aside li{margin-bottom:5px}
+  .aside .kbd{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px;color:var(--ink)
+  }
+  .simulate{
+    width:100%;background:var(--ink);color:#fff;border:0;border-radius:11px;
+    padding:11px 14px;font-size:12.5px;font-weight:500;cursor:pointer;margin-bottom:14px
+  }
+  .simulate:active{opacity:.85}
+  .footnote{font-size:11px;color:#a8a8ad;border-top:1px solid var(--line);padding-top:12px}
+
+  @media (max-width:760px){
+    body{padding:0;align-items:flex-start;background:var(--card)}
+    .stage{gap:0;max-width:100%}
+    .phone{width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none}
+    .screen{padding:22px 18px 18px}
+    .sheet{border-radius:20px 20px 0 0}
+    .aside{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone">
+    <div class="screen">
+      <div class="statusbar"><span>中国移动</span><span id="clock">21:00</span></div>
+
+      <div class="head">
+        <div>
+          <p class="habit" id="habitName">跑步 30 分钟</p>
+          <p class="sub" id="monthStat">12 月 · 本月 5 次 OK</p>
+        </div>
+        <div class="head-right">
+          <span class="badge" id="streakBadge">连续 6 天</span>
+          <button class="gear" id="openSettings">设置</button>
+        </div>
+      </div>
+
+      <div class="monthbar">
+        <button class="nav" id="prevMonth">‹</button>
+        <span class="month-label" id="monthLabel">2026 年 12 月</span>
+        <button class="nav" id="nextMonth">›</button>
+      </div>
+
+      <div class="weekhead" id="weekhead"></div>
+      <div class="grid" id="grid"></div>
+
+      <div class="legend">
+        <span><i class="sw-ok"></i>OK</span>
+        <span><i class="sw-pass"></i>PASS</span>
+        <span><i class="sw-blank"></i>未打卡</span>
+        <span style="margin-left:auto">演示数据</span>
+      </div>
+    </div>
+
+    <div class="notif" id="notif">
+      <div class="notif-top"><span class="dot"></span><span id="notifApp">one-tap · 21:00</span></div>
+      <p class="notif-title" id="notifTitle">跑步 30 分钟</p>
+      <p class="notif-text" id="notifText">12 月 6 日 · 今天怎么样？</p>
+      <div class="notif-actions">
+        <button class="act ok" data-pick="ok">OK</button>
+        <button class="act pass" data-pick="pass">PASS</button>
+      </div>
+    </div>
+
+    <div class="mask" id="mask"></div>
+
+    <div class="sheet" id="daySheet">
+      <h3 id="dayTitle">12 月 6 日</h3>
+      <p class="hint" id="dayHint">今天算做到了吗？</p>
+      <button class="choice ok" id="pickOk"><span class="k">OK</span>　做到了</button>
+      <button class="choice pass" id="pickPass"><span class="k">PASS</span>　今天放弃</button>
+      <button class="choice" id="pickClear">清除这一天的记录</button>
+      <button class="close" data-close>关闭</button>
+    </div>
+
+    <div class="sheet" id="setSheet">
+      <h3>设置</h3>
+      <p class="hint" id="ruleHint">当前：周末、法定节假日不提醒，调休上班日正常提醒</p>
+
+      <div class="row">
+        <div>
+          <div class="row-label">排除节假日</div>
+          <div class="row-sub">关闭后每天都提醒</div>
+        </div>
+        <button class="toggle on" data-toggle="exclude"><span></span></button>
+      </div>
+
+      <div class="row">
+        <div>
+          <div class="row-label">跳过周末</div>
+          <div class="row-sub">周六、周日不提醒</div>
+        </div>
+        <button class="toggle on" data-toggle="skipWeekend"><span></span></button>
+      </div>
+
+      <div class="row">
+        <div>
+          <div class="row-label">跳过法定节假日</div>
+          <div class="row-sub">调休上班日仍然提醒</div>
+        </div>
+        <button class="toggle on" data-toggle="skipHoliday"><span></span></button>
+      </div>
+
+      <div class="row">
+        <div>
+          <div class="row-label">显示连续天数</div>
+          <div class="row-sub">只在顶部显示数字，不推送</div>
+        </div>
+        <button class="toggle on" data-toggle="showStreak"><span></span></button>
+      </div>
+
+      <button class="close" data-close>完成</button>
+    </div>
+  </div>
+
+  <aside class="aside">
+    <h1>one-tap 交互原型</h1>
+    <p>用来定交互，不是成品。数据不会保存，刷新即回到初始状态。</p>
+
+    <button class="simulate" id="simulate">模拟一条通知栏提醒</button>
+
+    <p><strong style="color:#1b1b1f">可以试的：</strong></p>
+    <ul>
+      <li>点任意日期 → 弹层里选 OK / PASS / 清除</li>
+      <li>模拟通知 → 直接在通知栏点按钮，日历立刻变色</li>
+      <li>设置里关掉「排除节假日」→ 周末不再是灰色</li>
+      <li>关掉「显示连续天数」→ 顶部徽标消失</li>
+      <li>翻到下个月 → 未来日期变淡</li>
+    </ul>
+
+    <p><strong style="color:#1b1b1f">状态语义：</strong><br>
+      绿 = OK，红 = PASS，灰框 = 提醒了但没回应，淡色 = 非提醒日或未来。</p>
+
+    <p class="footnote">法定节假日表尚未填入真实数据，所以这里只有周末规则生效。这是刻意的：编造节日日期比没有更糟。填入方式见仓库 <span class="kbd">assets/holidays.json</span>。</p>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var TODAY = new Date(2026, 11, 6);
+  var state = {
+    month: new Date(2026, 11, 1),
+    records: {},
+    settings: { exclude: true, skipWeekend: true, skipHoliday: true, showStreak: true }
+  };
+
+  function key(d){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function sameDay(a,b){
+    return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+  }
+  function isWeekend(d){
+    var w = d.getDay();
+    return w === 0 || w === 6;
+  }
+  function isRemindDay(d){
+    if(!state.settings.exclude) return true;
+    if(isWeekend(d)) return !state.settings.skipWeekend;
+    return true;
+  }
+  function seed(){
+    var cursor = new Date(2026, 10, 17);
+    var end = new Date(2026, 11, 5);
+    var passes = { '2026-11-21': 1, '2026-11-26': 1 };
+    while(cursor <= end){
+      var k = key(cursor);
+      state.records[k] = passes[k] ? 'pass' : 'ok';
+      cursor.setDate(cursor.getDate() + 1);
+    }
+  }
+  function streak(){
+    var count = 0, cursor = new Date(TODAY), guard = 0;
+    while(guard++ < 400){
+      var rec = state.records[key(cursor)];
+      if(sameDay(cursor, TODAY)){
+        if(rec === 'ok') count++;
+        else if(rec === 'pass') return count;
+      } else if(rec === 'ok'){
+        count++;
+      } else if(rec === 'pass'){
+        return count;
+      } else if(!isRemindDay(cursor)){
+      } else {
+        return count;
+      }
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+  }
+  function okCount(monthDate){
+    var n = 0;
+    for(var k in state.records){
+      if(state.records[k] !== 'ok') continue;
+      var parts = k.split('-');
+      if(+parts[0] === monthDate.getFullYear() && +parts[1] === monthDate.getMonth()+1) n++;
+    }
+    return n;
+  }
+
+  var weekhead = document.getElementById('weekhead');
+  ['一','二','三','四','五','六','日'].forEach(function(d){
+    var s = document.createElement('span');
+    s.textContent = d;
+    weekhead.appendChild(s);
+  });
+
+  var grid = document.getElementById('grid');
+  var selectedDate = null;
+
+  function render(){
+    var m = state.month;
+    document.getElementById('monthLabel').textContent = m.getFullYear() + ' 年 ' + (m.getMonth()+1) + ' 月';
+    document.getElementById('monthStat').textContent = (m.getMonth()+1) + ' 月 · 本月 ' + okCount(m) + ' 次 OK';
+
+    var badge = document.getElementById('streakBadge');
+    badge.style.display = state.settings.showStreak ? '' : 'none';
+    badge.textContent = '连续 ' + streak() + ' 天';
+
+    grid.innerHTML = '';
+    var first = new Date(m.getFullYear(), m.getMonth(), 1);
+    var offset = (first.getDay() + 6) % 7;
+    var days = new Date(m.getFullYear(), m.getMonth()+1, 0).getDate();
+    var rows = Math.ceil((offset + days) / 7);
+
+    for(var i = 0; i < rows * 7; i++){
+      var day = i - offset + 1;
+      var cell = document.createElement('div');
+      cell.className = 'cell';
+      if(day < 1 || day > days){
+        cell.classList.add('empty');
+        grid.appendChild(cell);
+        continue;
+      }
+      var date = new Date(m.getFullYear(), m.getMonth(), day);
+      var rec = state.records[key(date)];
+      if(rec === 'ok'){ cell.classList.add('ok'); }
+      else if(rec === 'pass'){ cell.classList.add('pass'); }
+      else if(date > TODAY){ cell.classList.add('future'); }
+      else if(!isRemindDay(date)){ cell.classList.add('rest'); }
+      else { cell.classList.add('blank'); }
+
+      if(sameDay(date, TODAY)) cell.classList.add('today');
+      cell.textContent = day;
+
+      if(rec){
+        var mark = document.createElement('span');
+        mark.className = 'mark';
+        mark.textContent = rec === 'ok' ? 'OK' : 'PASS';
+        cell.appendChild(mark);
+      }
+
+      cell.dataset.date = key(date);
+      cell.addEventListener('click', function(){
+        var parts = this.dataset.date.split('-');
+        selectedDate = new Date(+parts[0], +parts[1]-1, +parts[2]);
+        openDaySheet(selectedDate);
+      });
+      grid.appendChild(cell);
+    }
+  }
+
+  var mask = document.getElementById('mask');
+  var daySheet = document.getElementById('daySheet');
+  var setSheet = document.getElementById('setSheet');
+
+  function closeSheets(){
+    daySheet.classList.remove('show');
+    setSheet.classList.remove('show');
+    mask.classList.remove('show');
+  }
+  function openSheet(el){
+    closeSheets();
+    mask.classList.add('show');
+    el.classList.add('show');
+  }
+
+  function openDaySheet(date){
+    var rec = state.records[key(date)];
+    document.getElementById('dayTitle').textContent = (date.getMonth()+1) + ' 月 ' + date.getDate() + ' 日';
+    var isFuture = date > TODAY;
+    document.getElementById('dayHint').textContent = isFuture
+      ? '未来的日期不能提前打卡'
+      : (rec ? '当前：' + (rec === 'ok' ? 'OK' : 'PASS') : '这条提醒没有回应，留空');
+    document.getElementById('pickOk').disabled = isFuture;
+    document.getElementById('pickPass').disabled = isFuture;
+    document.getElementById('pickClear').disabled = isFuture || !rec;
+    openSheet(daySheet);
+  }
+
+  function pick(status){
+    if(!selectedDate) return;
+    if(status === null) delete state.records[key(selectedDate)];
+    else state.records[key(selectedDate)] = status;
+    closeSheets();
+    render();
+  }
+
+  document.getElementById('pickOk').addEventListener('click', function(){ pick('ok'); });
+  document.getElementById('pickPass').addEventListener('click', function(){ pick('pass'); });
+  document.getElementById('pickClear').addEventListener('click', function(){ pick(null); });
+  document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', closeSheets); });
+  mask.addEventListener('click', closeSheets);
+
+  document.getElementById('openSettings').addEventListener('click', function(){ openSheet(setSheet); });
+
+  document.getElementById('prevMonth').addEventListener('click', function(){
+    state.month = new Date(state.month.getFullYear(), state.month.getMonth()-1, 1);
+    render();
+  });
+  document.getElementById('nextMonth').addEventListener('click', function(){
+    state.month = new Date(state.month.getFullYear(), state.month.getMonth()+1, 1);
+    render();
+  });
+
+  document.querySelectorAll('[data-toggle]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var k = this.dataset.toggle;
+      state.settings[k] = !state.settings[k];
+      this.classList.toggle('on', state.settings[k]);
+      updateRuleHint();
+      render();
+    });
+  });
+
+  function updateRuleHint(){
+    var s = state.settings;
+    var hint = '';
+    if(!s.exclude){
+      hint = '当前：每天都提醒';
+    } else {
+      var parts = [];
+      if(s.skipWeekend) parts.push('周末');
+      if(s.skipHoliday) parts.push('法定节假日');
+      hint = parts.length ? '当前：' + parts.join('、') + '不提醒，调休上班日正常提醒'
+                         : '当前：每天都提醒（未排除任何日期）';
+    }
+    document.getElementById('ruleHint').textContent = hint;
+  }
+
+  var notif = document.getElementById('notif');
+  document.getElementById('simulate').addEventListener('click', function(){
+    closeSheets();
+    document.getElementById('notifText').textContent =
+      (TODAY.getMonth()+1) + ' 月 ' + TODAY.getDate() + ' 日 · 今天怎么样？';
+    notif.classList.add('show');
+  });
+
+  notif.querySelectorAll('[data-pick]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.records[key(TODAY)] = this.dataset.pick;
+      notif.classList.remove('show');
+      render();
+    });
+  });
+
+  seed();
+  render();
+})();
+</script>
+</body>
+</html>

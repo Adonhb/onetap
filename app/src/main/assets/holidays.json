@@ -1,0 +1,6 @@
+{
+  "_schema": "days[]: {date: 'YYYY-MM-DD', type: 'holiday' | 'workday', name: '元旦'}；type=holiday 为法定假日，type=workday 为调休上班日。",
+  "_source": "国务院办公厅关于节假日安排的通知，每年 11-12 月发布次年安排。填入后需要重新构建 APK。",
+  "_empty_reason": "数据尚未填充，规则会降级为仅按周末判断（PRD E10）。",
+  "days": []
+}
