@@ -18,15 +18,15 @@
 | 双主题 | 完成 | 奶油 `#FBF6EC` 与中性黑灰 `#0E0E10`，两套独立 token |
 | 原型 | 完成 | `prototype/index.html` v6，与原生结构一致 |
 | CI | 已恢复 | `.github/workflows/build.yml` 随带 `Workflows` 权限的 token 推入 |
-| 首次编译 | **进行中** | 见 Actions 页；这次是第一次真实编译，报错按条修 |
+| 首次编译 | **通过** | Actions run `47638447718`（2026-12-06）；artifact `one-tap-debug`，zip 9.2 MB。唯一编译错误是 `BigNumber` 的 `weight` 不在 `RowScope` 内，已修 |
+| 真机验证 | **未做** | 下一步 |
 
 ## 下一步（按顺序）
 
-1. 看 Actions 首次构建结果，按编译错误修到出 APK
-2. 装真机验证 PRD 验收标准前 4 条 + 第 16–19 条（多任务隔离、同时刻多通知、上限、统计自洽）
-3. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）+ 首次引导页
-4. 补 `RulesTest`：连续 3 天 OK 中间夹一个法定假日；统计恒等式 `ok+pass+blank==days`
-5. 填入当年 + 次年节假日表（`assets/holidays.json`）
+1. 下载 Actions 里的 `one-tap-debug`（zip 解压出 APK）装真机，验 PRD 验收标准前 4 条 + 第 16–19 条（多任务隔离、同时刻多通知、上限、统计自洽）
+2. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）+ 首次引导页
+3. 补 `RulesTest`：连续 3 天 OK 中间夹一个法定假日；统计恒等式 `ok+pass+blank==days`
+4. 填入当年 + 次年节假日表（`assets/holidays.json`）
 
 ## 每次开工的三步
 
