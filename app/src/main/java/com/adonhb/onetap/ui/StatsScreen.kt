@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -183,8 +184,9 @@ private fun TaskStatCard(
 
 private enum class BigKind { OK, PASS, BLANK }
 
+/** 必须挂在 RowScope 上：`Modifier.weight` 只在 Row/Column 作用域内可用。 */
 @Composable
-private fun BigNumber(stat: Stat, kind: BigKind) {
+private fun RowScope.BigNumber(stat: Stat, kind: BigKind) {
     val p = Palette
     val (value, label, color) = when (kind) {
         BigKind.OK -> Triple(stat.ok, "OK", p.ok)
