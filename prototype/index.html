@@ -1,258 +1,219 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2ef">
-<title>one-tap 交互原型 v2 · 多任务</title>
+<meta name="theme-color" content="#f4f3ef">
+<title>one-tap 交互原型 v3 · 视觉设计</title>
 <style>
   :root{
-    --bg:#f2f2ef;
-    --card:#ffffff;
-    --ink:#1b1b1f;
-    --sub:#8a8a90;
-    --line:#e7e7e3;
-    --ok:#2e9e62;
-    --pass:#d24b45;
-    --soft:#f6f6f4;
+    --ease:cubic-bezier(.22,.9,.3,1);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   }
+  html[data-theme="light"]{
+    --bg:#f4f3ef; --surface:#ffffff; --ink:#17171a; --ink2:#6b6b72; --ink3:#a3a39b;
+    --hair:#e5e3dc; --fill:#f0efea;
+    --ok:#2e8b5c; --ok-bg:#e8f1ea; --on-ok:#ffffff;
+    --pass:#be524c; --pass-bg:#f7e9e6; --on-pass:#ffffff;
+    --ring:rgba(23,23,26,.75);
+  }
+  html[data-theme="dark"]{
+    --bg:#0f0f11; --surface:#191919; --ink:#f1f0eb; --ink2:#98989f; --ink3:#5f5f66;
+    --hair:#2a2a2d; --fill:#232326;
+    --ok:#45b47e; --ok-bg:rgba(69,180,126,.14); --on-ok:#0d1512;
+    --pass:#e07a72; --pass-bg:rgba(224,122,114,.13); --on-pass:#160e0d;
+    --ring:rgba(241,240,235,.7);
+  }
+
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
-    background:var(--bg);
-    color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    -webkit-font-smoothing:antialiased;
-    min-height:100vh;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:28px 16px;
+    background:var(--bg); color:var(--ink); font-family:var(--font);
+    -webkit-font-smoothing:antialiased; min-height:100vh;
+    display:flex; align-items:center; justify-content:center; padding:28px 16px;
+    transition:background .2s;
   }
-  .stage{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;max-width:820px}
+  .stage{display:flex;gap:44px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;max-width:840px}
 
   .phone{
-    position:relative;
-    width:376px;
-    height:744px;
-    background:var(--card);
-    border-radius:38px;
-    border:1px solid var(--line);
-    box-shadow:0 24px 60px -24px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.04);
-    overflow:hidden;
-    flex:0 0 auto;
+    position:relative;width:376px;height:744px;background:var(--surface);
+    border-radius:38px;border:1px solid var(--hair);
+    box-shadow:0 24px 60px -28px rgba(0,0,0,.28);
+    overflow:hidden;flex:0 0 auto;transition:background .2s,border-color .2s;
   }
-  .screen{position:absolute;inset:0;padding:26px 20px 20px;display:flex;flex-direction:column}
+  .screen{position:absolute;inset:0;padding:24px 22px 20px;display:flex;flex-direction:column}
   .off{display:none!important}
 
-  .statusbar{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:18px;letter-spacing:.2px}
+  .statusbar{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);letter-spacing:.02em;margin-bottom:26px}
 
-  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .habit{font-size:19px;font-weight:600;letter-spacing:-.2px;margin:0}
-  .sub{font-size:12px;color:var(--sub);margin:3px 0 0}
-  .head-right{display:flex;align-items:center;gap:6px;padding-top:2px}
-  .badge{
-    font-size:11px;color:var(--ink);
-    background:var(--soft);
-    border:1px solid var(--line);
-    border-radius:999px;padding:4px 9px;white-space:nowrap;
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:2px}
+  .display{font-size:31px;font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:0}
+  .title{font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.3;margin:0}
+  .meta{font-size:11.5px;color:var(--ink2);margin:5px 0 0;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .link{border:0;background:transparent;color:var(--ink2);font-size:12px;padding:6px 0 6px 8px;cursor:pointer;font-family:inherit;transition:color .15s}
+  .link:active{color:var(--ink)}
+
+  .rows{display:flex;flex-direction:column;margin-top:16px;overflow-y:auto;flex:1}
+  .row{
+    display:block;width:100%;text-align:left;background:transparent;border:0;
+    border-bottom:1px solid var(--hair);padding:17px 2px 15px;
+    cursor:pointer;font-family:inherit;color:inherit;transition:opacity .12s;
   }
-  .gear{
-    border:0;background:transparent;color:var(--sub);font-size:12px;
-    padding:4px 2px;cursor:pointer;font-family:inherit
+  .row:active{opacity:.55}
+  .rl1{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .rname{font-size:15.5px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .state{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;color:var(--ink2);flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .state.ok{color:var(--ok)}
+  .state.pass{color:var(--pass)}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+  .state.rest .dot,.state.none .dot{background:transparent;border:1px solid var(--ink3)}
+  .rl2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+  .rmeta{font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .bars{display:flex;gap:4px;width:98px;flex:0 0 auto}
+  .bars i{flex:1;height:4px;border-radius:2px;background:var(--hair)}
+  .bars i.ok{background:var(--ok)}
+  .bars i.pass{background:var(--pass)}
+  .bars i.rest{background:var(--fill)}
+  .bars i.today{box-shadow:0 0 0 1px var(--ink3) inset}
+
+  .addrow{
+    border:0;border-bottom:1px solid var(--hair);background:transparent;width:100%;text-align:left;
+    padding:16px 2px;font-size:12.5px;color:var(--ink2);cursor:pointer;font-family:inherit;
+    display:flex;align-items:center;gap:7px
   }
-  .nav-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-  .backlink{border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 0;cursor:pointer;font-family:inherit}
-  .backlink:active{opacity:.6}
+  .addrow:active{color:var(--ink)}
+  .plus{font-size:13px;line-height:1;color:var(--ink3)}
+  .empty{color:var(--ink2);font-size:12.5px;line-height:2;padding:44px 2px;text-align:center}
 
-  /* ---------- 任务列表 ---------- */
-  .tasks{display:flex;flex-direction:column;gap:9px;margin-top:19px;overflow-y:auto;flex:1;padding-bottom:4px}
-  .task-row{
-    text-align:left;width:100%;background:var(--card);border:1px solid var(--line);
-    border-radius:16px;padding:13px 14px 12px;cursor:pointer;font:inherit;color:inherit;
-    transition:transform .08s ease, border-color .18s;
-  }
-  .task-row:active{transform:scale(.985);border-color:#d6d6d2}
-  .tr-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .tr-name{font-size:14px;font-weight:600;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tr-meta{font-size:11.5px;color:var(--sub);margin-top:4px;display:flex;gap:6px;align-items:center}
-  .sep{color:#cececa}
-  .pill{font-size:10.5px;font-weight:600;border-radius:999px;padding:3px 8px;white-space:nowrap;border:1px solid transparent;flex:0 0 auto}
-  .pill.ok{color:var(--ok);background:rgba(46,158,98,.1);border-color:rgba(46,158,98,.25)}
-  .pill.pass{color:var(--pass);background:rgba(210,75,69,.09);border-color:rgba(210,75,69,.22)}
-  .pill.none{color:var(--sub);background:var(--soft);border-color:var(--line)}
-  .pill.rest{color:#b7b7b3;background:transparent;font-weight:500}
+  .navrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .back{border:0;background:transparent;color:var(--ink2);font-size:12.5px;padding:6px 8px 6px 0;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:3px}
+  .back:active{color:var(--ink)}
 
-  .dots{display:flex;gap:5px;margin-top:11px}
-  .dots i{display:block;height:5px;flex:1;border-radius:2px;background:#ececea}
-  .dots i.ok{background:var(--ok)}
-  .dots i.pass{background:var(--pass)}
-  .dots i.rest{background:#f1f1ee}
-  .dots i.today{box-shadow:0 0 0 1.5px rgba(27,27,31,.55) inset}
+  .monthbar{display:flex;align-items:center;justify-content:space-between;margin:22px 0 14px}
+  .mlabel{font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .nav{border:0;background:transparent;color:var(--ink3);font-size:15px;line-height:1;padding:8px 12px;cursor:pointer;border-radius:8px;font-family:inherit;transition:color .15s,background .15s}
+  .nav:hover{color:var(--ink);background:var(--fill)}
 
-  .add-row{margin-top:12px;border:1px dashed #d9d9d4;background:transparent;border-radius:14px;padding:12px;color:var(--sub);font-size:12.5px;cursor:pointer;font-family:inherit}
-  .add-row:active{background:var(--soft)}
-  .empty{text-align:center;color:var(--sub);font-size:12.5px;padding:52px 10px;line-height:1.9}
+  .weekhead{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:2px}
+  .weekhead span{font-size:10px;color:var(--ink3);text-align:center;padding:4px 0;letter-spacing:.1em}
 
-  /* ---------- 日历 ---------- */
-  .monthbar{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
-  .month-label{font-size:13px;font-weight:500}
-  .nav{border:0;background:transparent;color:var(--sub);font-size:18px;line-height:1;padding:4px 10px;cursor:pointer;border-radius:8px;font-family:inherit}
-  .nav:hover{background:var(--soft)}
-
-  .weekhead{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px}
-  .weekhead span{font-size:10px;color:var(--sub);text-align:center;padding:2px 0}
-
-  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
-
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
   .cell{
-    position:relative;
-    aspect-ratio:1/1;
-    border-radius:11px;
+    position:relative;aspect-ratio:1/1;border-radius:9px;
     display:flex;align-items:center;justify-content:center;
-    font-size:12.5px;
-    cursor:pointer;
-    border:1px solid transparent;
-    transition:transform .08s ease;
+    font-size:12.5px;font-variant-numeric:tabular-nums;
+    cursor:pointer;border:1px solid transparent;
+    transition:transform .1s var(--ease),background .15s;
   }
-  .cell:active{transform:scale(.94)}
-  .cell.empty{cursor:default;pointer-events:none}
+  .cell:active{transform:scale(.92)}
+  .cell.blankc{cursor:default;pointer-events:none;border:0}
+  .cell.ok{background:var(--ok);color:var(--on-ok)}
+  .cell.pass{background:var(--pass);color:var(--on-pass)}
+  .cell.wait{border-color:var(--hair);color:var(--ink)}
+  .cell.rest{color:var(--ink3)}
+  .cell.futurec{color:var(--ink3);opacity:.55}
+  .cell.today{box-shadow:0 0 0 1.5px var(--ring)}
+  .cell.today.wait{border-color:transparent}
+  .cell .mk{position:absolute;bottom:3px;font-size:7px;font-weight:500;letter-spacing:.08em;opacity:.72}
+  .cell.ok .mk,.cell.pass .mk{color:currentColor}
 
-  .cell.ok{background:var(--ok);color:#fff}
-  .cell.pass{background:var(--pass);color:#fff}
-  .cell.blank{border-color:var(--line);color:var(--ink)}
-  .cell.rest{color:#c3c3c0}
-  .cell.future{color:#d2d2ce}
-  .cell.today{outline:1.5px solid var(--ink);outline-offset:1px}
-  .cell.today.blank{border-color:transparent}
+  .legend{display:flex;gap:14px;margin-top:auto;padding-top:14px;border-top:1px solid var(--hair);font-size:10px;color:var(--ink3);letter-spacing:.02em}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .sw-ok{background:var(--ok)} .sw-pass{background:var(--pass)}
+  .sw-wait{border:1px solid var(--hair)} .sw-rest{background:var(--fill)}
 
-  .cell .mark{
-    position:absolute;bottom:3px;font-size:7px;letter-spacing:.4px;
-    opacity:.85;font-weight:600
-  }
-  .cell.ok .mark,.cell.pass .mark{color:rgba(255,255,255,.9)}
-
-  .legend{display:flex;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--sub)}
-  .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
-  .legend .sw-ok{background:var(--ok)}
-  .legend .sw-pass{background:var(--pass)}
-  .legend .sw-blank{border:1px solid var(--line)}
-  .legend .sw-rest{background:#f1f1ee}
-
-  /* ---------- 通知 ---------- */
   .notif{
-    position:absolute;left:12px;right:12px;top:12px;
-    background:rgba(255,255,255,.97);
-    border:1px solid var(--line);
-    border-radius:18px;
-    padding:13px 14px;
-    box-shadow:0 12px 28px -12px rgba(0,0,0,.22);
-    transform:translateY(-140%);
-    transition:transform .32s cubic-bezier(.22,.9,.3,1);
-    z-index:60;
-    backdrop-filter:blur(8px);
+    position:absolute;left:12px;right:12px;top:12px;background:var(--surface);
+    border:1px solid var(--hair);border-radius:17px;padding:13px 15px;
+    box-shadow:0 18px 40px -18px rgba(0,0,0,.32);
+    transform:translateY(-140%);transition:transform .34s var(--ease);z-index:60;
   }
   .notif.show{transform:translateY(0)}
-  .notif-top{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--sub);margin-bottom:7px}
-  .dot{width:13px;height:13px;border-radius:4px;background:var(--ok)}
-  .notif-title{font-size:13.5px;font-weight:600;margin:0 0 2px}
-  .notif-text{font-size:12px;color:var(--sub);margin:0}
-  .notif-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:11px}
-  .act{
-    font-size:12px;font-weight:500;padding:6px 15px;border-radius:999px;
-    border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit
-  }
-  .act.ok{color:var(--ok);border-color:rgba(46,158,98,.35)}
-  .act.pass{color:var(--pass);border-color:rgba(210,75,69,.35)}
+  .ntop{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--ink2);margin-bottom:8px;letter-spacing:.02em}
+  .nicon{width:12px;height:12px;border-radius:4px;background:var(--ink)}
+  .ntitle{font-size:13.5px;font-weight:600;margin:0 0 3px;letter-spacing:-.01em}
+  .ntext{font-size:11.5px;color:var(--ink2);margin:0}
+  .nacts{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}
+  .act{font-size:11.5px;font-weight:500;padding:6px 16px;border-radius:999px;border:1px solid var(--hair);background:transparent;cursor:pointer;font-family:inherit;transition:transform .1s}
   .act:active{transform:scale(.96)}
+  .act.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 38%,transparent)}
+  .act.pass{color:var(--pass);border-color:color-mix(in srgb,var(--pass) 36%,transparent)}
 
-  .mask{position:absolute;inset:0;background:rgba(0,0,0,.22);opacity:0;pointer-events:none;transition:opacity .22s;z-index:70}
+  .mask{position:absolute;inset:0;background:rgba(0,0,0,.24);opacity:0;pointer-events:none;transition:opacity .22s;z-index:70}
   .mask.show{opacity:1;pointer-events:auto}
 
   .sheet{
-    position:absolute;left:0;right:0;bottom:0;
-    background:var(--card);
-    border-radius:22px 22px 38px 38px;
-    padding:16px 18px 26px;
-    transform:translateY(104%);
-    transition:transform .28s cubic-bezier(.22,.9,.3,1);
-    z-index:80;
-    border-top:1px solid var(--line);
-    max-height:90%;
-    overflow-y:auto;
+    position:absolute;left:0;right:0;bottom:0;background:var(--surface);
+    border-radius:20px 20px 38px 38px;padding:10px 20px 24px;
+    transform:translateY(104%);transition:transform .3s var(--ease);z-index:80;
+    max-height:90%;overflow-y:auto;
   }
   .sheet.show{transform:translateY(0)}
-  .sheet h3{margin:0;font-size:14px;font-weight:600}
-  .sheet .hint{font-size:12px;color:var(--sub);margin:4px 0 12px;line-height:1.6}
-  .sheet .row{
-    display:flex;justify-content:space-between;align-items:center;gap:10px;
-    padding:11px 0;border-top:1px solid var(--line)
-  }
-  .sheet .row:first-of-type{border-top:0}
-  .sheet .row-label{font-size:13px}
-  .sheet .row-sub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.5}
+  .grab{width:34px;height:4px;border-radius:2px;background:var(--hair);margin:0 auto 16px}
+  .sheet h3{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .sheet .hint{font-size:11.5px;color:var(--ink2);margin:5px 0 14px;line-height:1.65}
+  .row2{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--hair)}
+  .row2:first-of-type{border-top:0}
+  .rl{font-size:13px}
+  .rs{font-size:11px;color:var(--ink2);margin-top:3px;line-height:1.5}
   .choice{
-    display:block;width:100%;text-align:left;background:var(--soft);
-    border:1px solid var(--line);border-radius:12px;padding:12px 14px;
-    font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:8px;font-family:inherit;color:inherit
+    display:block;width:100%;text-align:left;background:transparent;border:1px solid var(--hair);
+    border-radius:11px;padding:13px 14px;font-size:13.5px;font-weight:500;cursor:pointer;
+    margin-bottom:8px;font-family:inherit;color:inherit;transition:background .12s,opacity .12s
   }
-  .choice .k{font-weight:600}
-  .choice[disabled]{opacity:.4;cursor:not-allowed}
-  .choice.ok .k{color:var(--ok)}
-  .choice.pass .k{color:var(--pass)}
-  .close{display:block;width:100%;background:transparent;border:0;color:var(--sub);font-size:12px;padding:10px;cursor:pointer;font-family:inherit}
-  .danger{display:block;width:100%;text-align:center;border:1px solid rgba(210,75,69,.28);color:var(--pass);background:transparent;border-radius:12px;padding:11px;font-size:13px;margin-top:14px;cursor:pointer;font-family:inherit}
+  .choice:active{background:var(--fill)}
+  .choice[disabled]{opacity:.35;cursor:not-allowed}
+  .choice .k{font-weight:600;margin-right:8px}
+  .choice.ok .k{color:var(--ok)} .choice.pass .k{color:var(--pass)}
+  .primary{
+    display:block;width:100%;background:var(--ink);color:var(--surface);border:0;border-radius:11px;
+    padding:13px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:inherit;margin:16px 0 4px
+  }
+  .primary:active{opacity:.85}
+  .close{display:block;width:100%;background:transparent;border:0;color:var(--ink2);font-size:12px;padding:11px;cursor:pointer;font-family:inherit}
+  .danger{display:block;width:100%;text-align:center;border:1px solid color-mix(in srgb,var(--pass) 30%,transparent);color:var(--pass);background:transparent;border-radius:11px;padding:12px;font-size:13px;margin-top:16px;cursor:pointer;font-family:inherit}
 
-  .toggle{
-    width:38px;height:22px;border-radius:999px;background:#dcdcd8;position:relative;
-    cursor:pointer;transition:background .18s;flex:0 0 auto;border:0;padding:0
-  }
+  .toggle{width:40px;height:23px;border-radius:999px;background:var(--hair);position:relative;cursor:pointer;transition:background .18s;flex:0 0 auto;border:0;padding:0}
   .toggle.on{background:var(--ok)}
-  .toggle span{
-    position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
-    background:#fff;transition:left .18s;box-shadow:0 1px 2px rgba(0,0,0,.15)
-  }
-  .toggle.on span{left:18px}
-  .toggle[disabled]{opacity:.3;cursor:not-allowed}
+  .toggle b{position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .18s var(--ease);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+  .toggle.on b{left:19.5px}
+  .toggle[disabled]{opacity:.28;cursor:not-allowed}
 
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-  .chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink)}
-  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .field{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+  .chip{border:1px solid var(--hair);background:transparent;border-radius:999px;padding:7px 12px;font-size:11.5px;cursor:pointer;font-family:inherit;color:var(--ink2);transition:all .14s}
+  .chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+  .field{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid var(--hair)}
   .field:first-of-type{border-top:0}
   .field label{font-size:13px}
   input[type=time],input[type=text]{
-    font:inherit;font-size:13px;border:1px solid var(--line);background:var(--soft);
-    border-radius:9px;padding:6px 9px;color:inherit;width:120px;text-align:right
+    font:inherit;font-size:13px;border:1px solid var(--hair);background:var(--fill);
+    border-radius:9px;padding:7px 10px;color:inherit;width:118px;text-align:right;font-variant-numeric:tabular-nums
   }
   input[type=text]{width:180px;text-align:left}
   input:focus{outline:1.5px solid var(--ink);outline-offset:-1px}
 
-  .aside{width:300px;font-size:12.5px;line-height:1.75;color:var(--sub)}
-  .aside h1{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 4px}
+  .aside{width:310px;font-size:12px;line-height:1.8;color:var(--ink2)}
+  .aside h1{font-size:14px;font-weight:600;color:var(--ink);margin:0 0 3px;letter-spacing:-.01em}
   .aside p{margin:0 0 12px}
-  .aside .sec{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b3b3b8;margin:20px 0 8px}
-  .aside ul{margin:0 0 16px;padding-left:16px}
-  .aside li{margin-bottom:5px}
-  .aside .kbd{
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    background:#fff;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:11px;color:var(--ink)
-  }
-  .simulate{
-    width:100%;background:var(--ink);color:#fff;border:0;border-radius:11px;
-    padding:11px 14px;font-size:12.5px;font-weight:500;cursor:pointer;margin-bottom:8px;font-family:inherit
-  }
-  .simulate:active{opacity:.85}
-  .simulate.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-  .footnote{font-size:11px;color:#a8a8ad;border-top:1px solid var(--line);padding-top:12px}
+  .sec{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:22px 0 8px;font-weight:500}
+  .aside ul{margin:0 0 14px;padding-left:15px}
+  .aside li{margin-bottom:4px}
+  .btn{width:100%;background:var(--ink);color:var(--surface);border:0;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:500;cursor:pointer;margin-bottom:7px;font-family:inherit}
+  .btn:active{opacity:.85}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--hair)}
+  .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);border:1px solid var(--hair);border-radius:4px;padding:1px 5px;font-size:10.5px;color:var(--ink)}
+  .tolist{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:11px;color:var(--ink2);margin-bottom:6px}
+  .tolist span,.tolist i{--sw:var(--hair)}
+  .tolist i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;background:var(--sw);vertical-align:1px}
+  .foot{font-size:10.5px;color:var(--ink3);border-top:1px solid var(--hair);padding-top:12px;line-height:1.7}
 
   @media (max-width:760px){
-    body{padding:0;align-items:flex-start;background:var(--card);display:block}
+    body{padding:0;align-items:flex-start;display:block}
     .stage{gap:0;max-width:100%;display:block}
     .phone{width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none}
-    .screen{padding:22px 18px 18px}
+    .screen{padding:20px 18px 16px}
     .sheet{border-radius:20px 20px 0 0}
-    .aside{display:block;width:100%;padding:22px 20px 40px;background:var(--bg)}
+    .aside{display:block;width:100%;padding:24px 20px 44px}
   }
 </style>
 </head>
@@ -260,64 +221,51 @@
 <div class="stage">
   <div class="phone">
 
-    <!-- ============ 首页：任务列表 ============ -->
     <div class="screen" id="listView">
       <div class="statusbar"><span>one-tap</span><span id="clock">20:41</span></div>
-
       <div class="head">
         <div>
-          <p class="habit">今天</p>
-          <p class="sub" id="listDate"></p>
+          <p class="display">今天</p>
+          <p class="meta" id="listDate"></p>
         </div>
-        <div class="head-right">
-          <button class="gear" id="openGlobal">设置</button>
-        </div>
+        <button class="link" id="openGlobal">设置</button>
       </div>
-
-      <div class="tasks" id="tasks"></div>
-      <button class="add-row" id="addTask">＋ 新建任务</button>
+      <div class="rows" id="rows"></div>
+      <button class="addrow" id="addTask"><span class="plus">＋</span>新建任务</button>
     </div>
 
-    <!-- ============ 任务详情：日历 + 该任务的规则 ============ -->
     <div class="screen off" id="detailView">
-      <div class="nav-row">
-        <button class="backlink" id="backToList">‹ 任务</button>
-        <button class="gear" id="openTaskSet">设置</button>
+      <div class="navrow">
+        <button class="back" id="backToList">‹ 任务</button>
+        <button class="link" id="openTaskSet">设置</button>
       </div>
-
       <div class="head">
         <div>
-          <p class="habit" id="taskName">跑步 30 分钟</p>
-          <p class="sub" id="taskMeta">21:00 · 本月 5 次 OK</p>
-        </div>
-        <div class="head-right">
-          <span class="badge" id="streakBadge">连续 6 天</span>
+          <p class="title" id="taskName">跑步 30 分钟</p>
+          <p class="meta" id="taskMeta">21:00 · 本月 5 次 OK</p>
         </div>
       </div>
-
       <div class="monthbar">
         <button class="nav" id="prevMonth">‹</button>
-        <span class="month-label" id="monthLabel">2026 年 12 月</span>
+        <span class="mlabel" id="monthLabel">2026 年 12 月</span>
         <button class="nav" id="nextMonth">›</button>
       </div>
-
       <div class="weekhead" id="weekhead"></div>
       <div class="grid" id="grid"></div>
-
       <div class="legend">
         <span><i class="sw-ok"></i>OK</span>
         <span><i class="sw-pass"></i>PASS</span>
-        <span><i class="sw-blank"></i>未打卡</span>
+        <span><i class="sw-wait"></i>未打卡</span>
         <span><i class="sw-rest"></i>不提醒</span>
+        <span id="streakTxt" style="margin-left:auto"></span>
       </div>
     </div>
 
-    <!-- ============ 通知栏 ============ -->
     <div class="notif" id="notif">
-      <div class="notif-top"><span class="dot"></span><span id="notifApp">one-tap · 21:00</span></div>
-      <p class="notif-title" id="notifTitle">跑步 30 分钟</p>
-      <p class="notif-text" id="notifText">今天怎么样？</p>
-      <div class="notif-actions">
+      <div class="ntop"><span class="nicon"></span><span id="notifApp">one-tap · 21:00</span></div>
+      <p class="ntitle" id="notifTitle">跑步 30 分钟</p>
+      <p class="ntext" id="notifText">今天怎么样？</p>
+      <div class="nacts">
         <button class="act ok" data-pick="ok">OK</button>
         <button class="act pass" data-pick="pass">PASS</button>
       </div>
@@ -325,51 +273,51 @@
 
     <div class="mask" id="mask"></div>
 
-    <!-- 某一天 -->
     <div class="sheet" id="daySheet">
+      <div class="grab"></div>
       <h3 id="dayTitle">12 月 6 日</h3>
-      <p class="hint" id="dayHint">今天算做到了吗？</p>
-      <button class="choice ok" id="pickOk"><span class="k">OK</span>　做到了</button>
-      <button class="choice pass" id="pickPass"><span class="k">PASS</span>　今天放弃</button>
+      <p class="hint" id="dayHint"></p>
+      <button class="choice ok" id="pickOk"><span class="k">OK</span>做到了</button>
+      <button class="choice pass" id="pickPass"><span class="k">PASS</span>今天放弃</button>
       <button class="choice" id="pickClear">清除这一天的记录</button>
       <button class="close" data-close>关闭</button>
     </div>
 
-    <!-- 任务自己的设置 -->
     <div class="sheet" id="taskSetSheet">
+      <div class="grab"></div>
       <h3 id="tsTitle">任务设置</h3>
-      <p class="hint" id="tsHint">周末、法定节假日不提醒，调休上班日正常提醒</p>
+      <p class="hint" id="tsHint"></p>
       <div id="tsBody"></div>
       <button class="danger" id="tsDelete">删除这个任务</button>
       <button class="close" data-close>完成</button>
     </div>
 
-    <!-- 全局设置 -->
     <div class="sheet" id="globalSheet">
+      <div class="grab"></div>
       <h3>设置</h3>
-      <p class="hint">这里只放跨任务的东西。任务自己的提醒时间在任务详情里。</p>
-      <div class="field">
+      <p class="hint">只放跨任务的东西。任务自己的提醒时间在任务详情里。</p>
+      <div class="field" style="border-top:0">
         <div>
-          <div class="row-label">启动时进入</div>
-          <div class="row-sub">直接打开某个任务，跳过列表</div>
+          <div class="rl">启动时进入</div>
+          <div class="rs">直接打开某个任务，跳过列表</div>
         </div>
       </div>
       <div class="chips" id="autoOpenChips"></div>
-      <div class="field" style="margin-top:8px">
+      <div class="row2" style="margin-top:6px">
         <div>
-          <div class="row-label">显示连续天数</div>
-          <div class="row-sub">只在界面显示数字，不推送、不庆祝</div>
+          <div class="rl">显示连续天数</div>
+          <div class="rs">只在界面显示数字，不推送、不庆祝</div>
         </div>
-        <button class="toggle on" id="toggleStreak"><span></span></button>
+        <button class="toggle on" id="toggleStreak"><b></b></button>
       </div>
       <button class="close" data-close>完成</button>
     </div>
 
-    <!-- 新建任务 -->
     <div class="sheet" id="newSheet">
+      <div class="grab"></div>
       <h3>新建任务</h3>
-      <p class="hint">先给个名字和时间，其他规则建完再调。</p>
-      <div class="field">
+      <p class="hint">先给个名字和时间，其余规则建完再调。</p>
+      <div class="field" style="border-top:0">
         <label>任务名</label>
         <input type="text" id="newName" placeholder="跑步 30 分钟" maxlength="20">
       </div>
@@ -377,82 +325,71 @@
         <label>提醒时间</label>
         <input type="time" id="newTime" value="21:00">
       </div>
-      <button class="choice ok" id="newCreate" style="margin-top:14px;text-align:center">创建</button>
+      <button class="primary" id="newCreate">创建</button>
       <button class="close" data-close>取消</button>
     </div>
 
   </div>
 
   <aside class="aside">
-    <h1>one-tap 原型 v2 · 多任务</h1>
-    <p>用来定交互，不是成品。数据不保存，刷新回到初始状态。</p>
+    <h1>one-tap · 视觉设计 v3</h1>
+    <p>「纸与墨」：暖白纸面 + 近黑墨色，只有数据本身带颜色。不用卡片、不加阴影，分层只靠 1px 分隔线和留白。</p>
+
+    <button class="btn ghost" id="themeBtn">切换深色模式</button>
 
     <p class="sec">模拟通知栏</p>
-    <p style="margin-bottom:4px">选一个任务，发一条它的提醒：</p>
     <div class="chips" id="notifChips"></div>
-    <button class="simulate" id="simulate" style="margin-top:10px">发送提醒通知</button>
-    <button class="simulate ghost" id="coldStart">模拟冷启动（重开 App）</button>
+    <button class="btn" id="simulate" style="margin-top:9px">发送提醒通知</button>
+    <button class="btn ghost" id="coldStart">模拟冷启动（重开 App）</button>
 
-    <p class="sec">可以试的</p>
+    <p class="sec">这套设计的规则</p>
     <ul>
-      <li>点任务行 → 进入它的日历，点任意日期改状态</li>
-      <li>发通知 → <strong>直接在通知上点 OK</strong>，返回列表看那一行立刻变绿</li>
-      <li>「读书」是每天都提醒，「跑步」是周末不提醒 → 同一屏看到两种规则</li>
-      <li>设置 → 启动时进入改成某个任务 → 点「模拟冷启动」，App 直接落在那个任务</li>
-      <li>详情 → 设置 → 关掉「排除节假日」，灰格变回可打卡</li>
+      <li>字号只四档：<strong>31 / 15.5 / 13 / 11</strong></li>
+      <li>数字全部等宽，翻月份时列不会跳</li>
+      <li>绿色只给 OK，红色只给 PASS，别处不出现</li>
+      <li>日历格 9px 圆角、2px 间隙；今天只有一圈细描边</li>
+      <li>按钮只有两种：墨色实心（主）/ 发丝描边（次）</li>
     </ul>
 
-    <p class="sec">状态语义</p>
-    <p>绿 = OK，红 = PASS，灰框 = 提醒了没回应，无填充 = 非提醒日或未来。</p>
+    <p class="sec">状态色</p>
+    <div class="tolist">
+      <i style="--sw:var(--ok)"></i><span>OK</span>
+      <i style="--sw:var(--pass)"></i><span>PASS</span>
+      <i style="--sw:var(--hair)"></i><span>未打卡</span>
+      <i style="--sw:var(--fill)"></i><span>不提醒</span>
+    </div>
 
-    <p class="footnote">节假日表仍为空，所以只有周末规则生效。这是刻意的：编造节日日期比没有更糟。</p>
+    <p class="foot">节假日表仍为空，只按周末判断。日期不可编造，宁可为空。</p>
   </aside>
 </div>
 
 <script>
 (function(){
-  /* ---------- 工具 ---------- */
-  function key(d){
-    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  }
-  function sameDay(a,b){
-    return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
-  }
-  function fmtDate(d){
-    return (d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 周'+'日一二三四五六'[d.getDay()];
-  }
+  function key(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+  function fmtDate(d){ return (d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 周'+'日一二三四五六'[d.getDay()]; }
   function isWeekend(d){ var w=d.getDay(); return w===0||w===6; }
-  function pad(n){ return String(n).padStart(2,'0'); }
-
   var TODAY=(function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); })();
 
-  /* ---------- 状态 ---------- */
   var state={
-    tasks:[],
-    settings:{ autoOpen:'', showStreak:true },
-    view:'list',
-    taskId:null,
-    month:new Date(TODAY.getFullYear(), TODAY.getMonth(), 1)
+    tasks:[], settings:{ autoOpen:'', showStreak:true },
+    view:'list', taskId:null,
+    month:new Date(TODAY.getFullYear(),TODAY.getMonth(),1)
   };
+  function task(id){ for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i]; return null; }
 
-  function task(id){
-    for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i];
-    return null;
-  }
-
-  /* ---------- 规则（每个任务独立一套） ---------- */
   function isRemindDay(t,d){
     if(!t.exclude) return true;
     if(isWeekend(d)) return !t.skipWeekend;
-    return true;   // 节假日表为空，法定节假日判断暂无数据
+    return true;
   }
   function streak(t){
-    var n=0, d=new Date(TODAY), guard=0;
-    while(guard++<500){
+    var n=0,d=new Date(TODAY),g=0;
+    while(g++<500){
       var r=t.records[key(d)];
       if(r==='ok') n++;
       else if(r==='pass') return n;
-      else if(!sameDay(d,TODAY) && isRemindDay(t,d)) return n;  // 过去的提醒日漏了就断
+      else if(!sameDay(d,TODAY)&&isRemindDay(t,d)) return n;
       d.setDate(d.getDate()-1);
     }
     return n;
@@ -462,12 +399,12 @@
     for(var k in t.records){
       if(t.records[k]!=='ok') continue;
       var p=k.split('-');
-      if(+p[0]===m.getFullYear() && +p[1]===m.getMonth()+1) n++;
+      if(+p[0]===m.getFullYear()&&+p[1]===m.getMonth()+1) n++;
     }
     return n;
   }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 
-  /* ---------- 种子数据 ---------- */
   function seed(){
     state.tasks=[
       {id:'run', name:'跑步 30 分钟', time:'21:00', exclude:true,  skipWeekend:true,  skipHoliday:true,  records:{}},
@@ -475,72 +412,59 @@
       {id:'med', name:'冥想 10 分钟', time:'07:30', exclude:true,  skipWeekend:false, skipHoliday:true,  records:{}}
     ];
     state.tasks.forEach(function(t,ti){
-      for(var back=26; back>=1; back--){
+      for(var back=26;back>=1;back--){
         var d=new Date(TODAY); d.setDate(d.getDate()-back);
         if(!isRemindDay(t,d)) continue;
-        var h=(d.getDate()*7 + ti*13 + d.getMonth()*3) % 11;
-        t.records[key(d)] = (h===0||h===5) ? 'pass' : 'ok';
+        var h=(d.getDate()*7+ti*13+d.getMonth()*3)%11;
+        t.records[key(d)] = (h===0||h===5)?'pass':'ok';
       }
     });
     task('med').records[key(TODAY)]='ok';
   }
 
-  /* ---------- 列表 ---------- */
-  var tasksEl=document.getElementById('tasks');
+  var rowsEl=document.getElementById('rows');
 
-  function pillOf(t){
+  function stateOf(t){
     var r=t.records[key(TODAY)];
-    if(r==='ok') return {c:'ok', s:'OK'};
-    if(r==='pass') return {c:'pass', s:'PASS'};
-    if(!isRemindDay(t,TODAY)) return {c:'rest', s:'今天不提醒'};
-    return {c:'none', s:'未打卡'};
+    if(r==='ok') return {c:'ok',s:'OK'};
+    if(r==='pass') return {c:'pass',s:'PASS'};
+    if(!isRemindDay(t,TODAY)) return {c:'rest',s:'不提醒'};
+    return {c:'none',s:'未打卡'};
   }
 
   function renderList(){
-    document.getElementById('listDate').textContent =
-      fmtDate(TODAY) + ' · ' + state.tasks.length + ' 个任务';
-
+    document.getElementById('listDate').textContent = fmtDate(TODAY)+' · '+state.tasks.length+' 个任务';
     if(!state.tasks.length){
-      tasksEl.innerHTML='<div class="empty">还没有任务。<br>点下面新建一个，一天只问一句。</div>';
+      rowsEl.innerHTML='<div class="empty">还没有任务。<br>一天只问一句，够了。</div>';
       return;
     }
-
     var html='';
     state.tasks.forEach(function(t){
-      var p=pillOf(t), meta=[t.time];
+      var st=stateOf(t), meta=[t.time];
       if(state.settings.showStreak) meta.push('连续 '+streak(t)+' 天');
-
-      var dots='';
+      var bars='';
       for(var i=6;i>=0;i--){
         var d=new Date(TODAY); d.setDate(d.getDate()-i);
         var r=t.records[key(d)], cls='';
         if(r==='ok') cls='ok'; else if(r==='pass') cls='pass';
         else if(!isRemindDay(t,d)) cls='rest';
         if(i===0) cls+=' today';
-        dots += '<i class="'+cls+'"></i>';
+        bars+='<i class="'+cls+'"></i>';
       }
-
-      html += '<button class="task-row" data-id="'+t.id+'">'
-        +   '<div class="tr-top">'
-        +     '<span class="tr-name">'+esc(t.name)+'</span>'
-        +     '<span class="pill '+p.c+'">'+p.s+'</span>'
-        +   '</div>'
-        +   '<div class="tr-meta"><span>'+meta.join('</span><span class="sep">·</span><span>')+'</span></div>'
-        +   '<div class="dots">'+dots+'</div>'
+      html+='<button class="row" data-id="'+t.id+'">'
+        + '<div class="rl1"><span class="rname">'+esc(t.name)+'</span>'
+        +   '<span class="state '+st.c+'"><span class="dot"></span>'+st.s+'</span></div>'
+        + '<div class="rl2"><span class="rmeta">'+meta.join(' · ')+'</span><span class="bars">'+bars+'</span></div>'
         + '</button>';
     });
-    tasksEl.innerHTML=html;
+    rowsEl.innerHTML=html;
   }
 
-  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-
-  tasksEl.addEventListener('click', function(e){
-    var row=e.target.closest('.task-row');
-    if(!row) return;
+  rowsEl.addEventListener('click',function(e){
+    var row=e.target.closest('.row'); if(!row) return;
     openTask(row.dataset.id);
   });
 
-  /* ---------- 详情 ---------- */
   var weekhead=document.getElementById('weekhead');
   ['一','二','三','四','五','六','日'].forEach(function(d){
     var s=document.createElement('span'); s.textContent=d; weekhead.appendChild(s);
@@ -550,14 +474,13 @@
   var selectedDate=null;
 
   function openTask(id){
-    var t=task(id); if(!t) return;
+    if(!task(id)) return;
     state.view='detail'; state.taskId=id;
-    state.month=new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+    state.month=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
     document.getElementById('listView').classList.add('off');
     document.getElementById('detailView').classList.remove('off');
     render();
   }
-
   function backToList(){
     state.view='list'; state.taskId=null;
     document.getElementById('detailView').classList.add('off');
@@ -566,51 +489,43 @@
   }
 
   function renderDetail(){
-    var t=task(state.taskId);
-    if(!t){ backToList(); return; }
+    var t=task(state.taskId); if(!t){ backToList(); return; }
     var m=state.month;
-
     document.getElementById('taskName').textContent=t.name;
-    document.getElementById('taskMeta').textContent =
-      t.time+' · '+(m.getMonth()+1)+' 月 '+(okCount(t,m))+' 次 OK';
-
-    var badge=document.getElementById('streakBadge');
-    badge.classList.toggle('off', !state.settings.showStreak);
-    badge.textContent='连续 '+streak(t)+' 天';
-
+    document.getElementById('taskMeta').textContent=t.time+' · '+(m.getMonth()+1)+' 月 '+okCount(t,m)+' 次 OK';
+    document.getElementById('streakTxt').textContent=state.settings.showStreak?'连续 '+streak(t)+' 天':'';
     document.getElementById('monthLabel').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月';
 
     grid.innerHTML='';
     var first=new Date(m.getFullYear(),m.getMonth(),1);
     var offset=(first.getDay()+6)%7;
     var days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
-    var rows=Math.ceil((offset+days)/7);
+    var total=Math.ceil((offset+days)/7)*7;
 
-    for(var i=0;i<rows*7;i++){
+    for(var i=0;i<total;i++){
       var day=i-offset+1;
       var cell=document.createElement('div');
       cell.className='cell';
-      if(day<1||day>days){ cell.classList.add('empty'); grid.appendChild(cell); continue; }
+      if(day<1||day>days){ cell.classList.add('blankc'); grid.appendChild(cell); continue; }
 
       var date=new Date(m.getFullYear(),m.getMonth(),day);
       var rec=t.records[key(date)];
       if(rec==='ok') cell.classList.add('ok');
       else if(rec==='pass') cell.classList.add('pass');
-      else if(date>TODAY) cell.classList.add('future');
+      else if(date>TODAY) cell.classList.add('futurec');
       else if(!isRemindDay(t,date)) cell.classList.add('rest');
-      else cell.classList.add('blank');
+      else cell.classList.add('wait');
 
       if(sameDay(date,TODAY)) cell.classList.add('today');
       cell.textContent=day;
 
       if(rec){
-        var mark=document.createElement('span');
-        mark.className='mark'; mark.textContent=rec==='ok'?'OK':'PASS';
-        cell.appendChild(mark);
+        var mk=document.createElement('span');
+        mk.className='mk'; mk.textContent=rec==='ok'?'OK':'PASS';
+        cell.appendChild(mk);
       }
-
       cell.dataset.date=key(date);
-      cell.addEventListener('click', function(){
+      cell.addEventListener('click',function(){
         var p=this.dataset.date.split('-');
         selectedDate=new Date(+p[0],+p[1]-1,+p[2]);
         openDaySheet(selectedDate);
@@ -621,18 +536,10 @@
 
   function render(){ if(state.view==='list') renderList(); else renderDetail(); renderAside(); }
 
-  /* ---------- 弹层 ---------- */
   var mask=document.getElementById('mask');
   var sheets=['daySheet','taskSetSheet','globalSheet','newSheet'].map(function(id){return document.getElementById(id);});
-
-  function closeSheets(){
-    sheets.forEach(function(s){ s.classList.remove('show'); });
-    mask.classList.remove('show');
-  }
-  function openSheet(el){
-    sheets.forEach(function(s){ s.classList.remove('show'); });
-    mask.classList.add('show'); el.classList.add('show');
-  }
+  function closeSheets(){ sheets.forEach(function(s){s.classList.remove('show');}); mask.classList.remove('show'); }
+  function openSheet(el){ sheets.forEach(function(s){s.classList.remove('show');}); mask.classList.add('show'); el.classList.add('show'); }
 
   function openDaySheet(date){
     var t=task(state.taskId); if(!t) return;
@@ -649,10 +556,10 @@
     openSheet(document.getElementById('daySheet'));
   }
 
-  function pick(status){
+  function pick(s){
     var t=task(state.taskId); if(!t||!selectedDate) return;
-    if(status===null) delete t.records[key(selectedDate)];
-    else t.records[key(selectedDate)]=status;
+    if(s===null) delete t.records[key(selectedDate)];
+    else t.records[key(selectedDate)]=s;
     closeSheets(); render();
   }
   document.getElementById('pickOk').addEventListener('click',function(){pick('ok');});
@@ -660,56 +567,42 @@
   document.getElementById('pickClear').addEventListener('click',function(){pick(null);});
   document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click',closeSheets); });
   mask.addEventListener('click',closeSheets);
-
   document.getElementById('backToList').addEventListener('click',backToList);
-
-  document.getElementById('prevMonth').addEventListener('click',function(){
-    state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1); renderDetail();
-  });
-  document.getElementById('nextMonth').addEventListener('click',function(){
-    state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1); renderDetail();
-  });
-
-  /* ---------- 任务设置 ---------- */
-  function openTaskSet(){
-    var t=task(state.taskId); if(!t) return;
-    document.getElementById('tsTitle').textContent=t.name;
-    document.getElementById('tsBody').innerHTML =
-        '<div class="field"><label>提醒时间</label><input type="time" id="tsTime" value="'+t.time+'"></div>'
-      + '<div class="row"><div><div class="row-label">排除节假日</div><div class="row-sub">关闭后每天都提醒</div></div>'
-      +   '<button class="toggle'+(t.exclude?' on':'')+'" data-ts="exclude"><span></span></button></div>'
-      + '<div class="row"><div><div class="row-label">跳过周末</div><div class="row-sub">周六、周日不提醒</div></div>'
-      +   '<button class="toggle'+(t.skipWeekend?' on':'')+'" data-ts="skipWeekend"'+(t.exclude?'':' disabled')+'><span></span></button></div>'
-      + '<div class="row"><div><div class="row-label">跳过法定节假日</div><div class="row-sub">调休上班日仍然提醒</div></div>'
-      +   '<button class="toggle'+(t.skipHoliday?' on':'')+'" data-ts="skipHoliday"'+(t.exclude?'':' disabled')+'><span></span></button></div>';
-
-    document.getElementById('tsHint').textContent=ruleHint(t);
-    document.getElementById('tsTime').addEventListener('change',function(){
-      t.time=this.value||'21:00'; render();
-    });
-    document.getElementById('tsBody').querySelectorAll('[data-ts]').forEach(function(btn){
-      btn.addEventListener('click',function(){
-        if(this.disabled) return;
-        var k=this.dataset.ts;
-        t[k]=!t[k];
-        if(k==='exclude'){ t.skipWeekend=t.exclude; t.skipHoliday=t.exclude; }
-        openTaskSet(); render();
-      });
-    });
-    openSheet(document.getElementById('taskSetSheet'));
-  }
+  document.getElementById('prevMonth').addEventListener('click',function(){ state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1); renderDetail(); });
+  document.getElementById('nextMonth').addEventListener('click',function(){ state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1); renderDetail(); });
 
   function ruleHint(t){
     if(!t.exclude) return '当前：每天都提醒';
     var p=[];
     if(t.skipWeekend) p.push('周末');
     if(t.skipHoliday) p.push('法定节假日');
-    return p.length ? '当前：'+p.join('、')+'不提醒，调休上班日正常提醒'
-                    : '当前：每天都提醒（未排除任何日期）';
+    return p.length ? '当前：'+p.join('、')+'不提醒，调休上班日正常提醒' : '当前：每天都提醒（未排除任何日期）';
   }
 
+  function openTaskSet(){
+    var t=task(state.taskId); if(!t) return;
+    document.getElementById('tsTitle').textContent=t.name;
+    document.getElementById('tsHint').textContent=ruleHint(t);
+    document.getElementById('tsBody').innerHTML =
+        '<div class="field"><label>提醒时间</label><input type="time" id="tsTime" value="'+t.time+'"></div>'
+      + '<div class="row2"><div><div class="rl">排除节假日</div><div class="rs">关闭后每天都提醒</div></div>'
+      +   '<button class="toggle'+(t.exclude?' on':'')+'" data-ts="exclude"><b></b></button></div>'
+      + '<div class="row2"><div><div class="rl">跳过周末</div><div class="rs">周六、周日不提醒</div></div>'
+      +   '<button class="toggle'+(t.skipWeekend?' on':'')+'" data-ts="skipWeekend"'+(t.exclude?'':' disabled')+'><b></b></button></div>'
+      + '<div class="row2"><div><div class="rl">跳过法定节假日</div><div class="rs">调休上班日仍然提醒</div></div>'
+      +   '<button class="toggle'+(t.skipHoliday?' on':'')+'" data-ts="skipHoliday"'+(t.exclude?'':' disabled')+'><b></b></button></div>';
+    document.getElementById('tsTime').addEventListener('change',function(){ t.time=this.value||'21:00'; render(); });
+    document.getElementById('tsBody').querySelectorAll('[data-ts]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        if(this.disabled) return;
+        var k=this.dataset.ts; t[k]=!t[k];
+        if(k==='exclude'){ t.skipWeekend=t.exclude; t.skipHoliday=t.exclude; }
+        openTaskSet(); render();
+      });
+    });
+    openSheet(document.getElementById('taskSetSheet'));
+  }
   document.getElementById('openTaskSet').addEventListener('click',openTaskSet);
-
   document.getElementById('tsDelete').addEventListener('click',function(){
     var t=task(state.taskId); if(!t) return;
     if(!confirm('删除「'+t.name+'」以及它的全部记录？')) return;
@@ -718,69 +611,54 @@
     closeSheets(); backToList();
   });
 
-  /* ---------- 全局设置 ---------- */
   function renderAutoOpenChips(){
-    var box=document.getElementById('autoOpenChips');
     var html='<button class="chip'+(!state.settings.autoOpen?' on':'')+'" data-open="">任务列表</button>';
     state.tasks.forEach(function(t){
       html+='<button class="chip'+(state.settings.autoOpen===t.id?' on':'')+'" data-open="'+t.id+'">'+esc(t.name)+'</button>';
     });
-    box.innerHTML=html;
+    document.getElementById('autoOpenChips').innerHTML=html;
   }
-
   document.getElementById('openGlobal').addEventListener('click',function(){
     renderAutoOpenChips();
     document.getElementById('toggleStreak').classList.toggle('on',state.settings.showStreak);
     openSheet(document.getElementById('globalSheet'));
   });
-
   document.getElementById('autoOpenChips').addEventListener('click',function(e){
     var c=e.target.closest('[data-open]'); if(!c) return;
     state.settings.autoOpen=c.dataset.open;
     renderAutoOpenChips(); renderList();
   });
-
   document.getElementById('toggleStreak').addEventListener('click',function(){
     state.settings.showStreak=!state.settings.showStreak;
     this.classList.toggle('on',state.settings.showStreak);
     renderList();
   });
 
-  /* ---------- 新建 ---------- */
   document.getElementById('addTask').addEventListener('click',function(){
     document.getElementById('newName').value='';
     document.getElementById('newTime').value='21:00';
     openSheet(document.getElementById('newSheet'));
   });
-
   document.getElementById('newCreate').addEventListener('click',function(){
-    var name=document.getElementById('newName').value.trim();
-    if(!name) return;
-    state.tasks.push({
-      id:'t'+Date.now(), name:name, time:document.getElementById('newTime').value||'21:00',
-      exclude:true, skipWeekend:true, skipHoliday:true, records:{}
-    });
+    var name=document.getElementById('newName').value.trim(); if(!name) return;
+    state.tasks.push({id:'t'+Date.now(),name:name,time:document.getElementById('newTime').value||'21:00',
+      exclude:true,skipWeekend:true,skipHoliday:true,records:{}});
     closeSheets(); renderList();
   });
 
-  /* ---------- 通知 ---------- */
-  var notif=document.getElementById('notif');
-  var notifTaskId=null;
-
+  var notif=document.getElementById('notif'), notifTaskId=null;
   function renderNotifChips(){
     var box=document.getElementById('notifChips');
-    if(!state.tasks.length){ box.innerHTML='<span style="font-size:11.5px">先建一个任务</span>'; return; }
-    if(!notifTaskId || !task(notifTaskId)) notifTaskId=state.tasks[0].id;
+    if(!state.tasks.length){ box.innerHTML='<span style="font-size:11px">先建一个任务</span>'; return; }
+    if(!notifTaskId||!task(notifTaskId)) notifTaskId=state.tasks[0].id;
     box.innerHTML=state.tasks.map(function(t){
       return '<button class="chip'+(notifTaskId===t.id?' on':'')+'" data-nt="'+t.id+'">'+esc(t.name)+'</button>';
     }).join('');
   }
-
   document.getElementById('notifChips').addEventListener('click',function(e){
     var c=e.target.closest('[data-nt]'); if(!c) return;
     notifTaskId=c.dataset.nt; renderNotifChips();
   });
-
   document.getElementById('simulate').addEventListener('click',function(){
     var t=task(notifTaskId); if(!t) return;
     closeSheets();
@@ -789,31 +667,29 @@
     document.getElementById('notifText').textContent=fmtDate(TODAY)+' · 今天怎么样？';
     notif.classList.add('show');
   });
-
-  notif.querySelectorAll('[data-pick]').forEach(function(btn){
-    btn.addEventListener('click',function(){
+  notif.querySelectorAll('[data-pick]').forEach(function(b){
+    b.addEventListener('click',function(){
       var t=task(notifTaskId); if(!t) return;
       t.records[key(TODAY)]=this.dataset.pick;
-      notif.classList.remove('show');
-      render();
+      notif.classList.remove('show'); render();
     });
   });
-
   document.getElementById('coldStart').addEventListener('click',function(){
-    notif.classList.remove('show');
-    closeSheets();
+    notif.classList.remove('show'); closeSheets();
     var a=state.settings.autoOpen;
-    if(a && task(a)) openTask(a);
-    else backToList();
+    if(a&&task(a)) openTask(a); else backToList();
+  });
+
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var html=document.documentElement;
+    var dark=html.getAttribute('data-theme')==='dark';
+    html.setAttribute('data-theme',dark?'light':'dark');
+    this.textContent=dark?'切换深色模式':'切换浅色模式';
   });
 
   function renderAside(){ renderNotifChips(); }
 
-  /* ---------- 启动 ---------- */
-  seed();
-  state.settings.autoOpen='';   // 冷启动演示用；默认进列表
-  renderList();
-  renderAside();
+  seed(); renderList(); renderAside();
 })();
 </script>
 </body>
