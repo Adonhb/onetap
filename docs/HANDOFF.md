@@ -3,8 +3,9 @@
 **每次在临时环境开工，先读这一页，再读 [PRD.md](PRD.md)。收工前更新「当前状态」和「下一步」。**
 
 - 最后更新：2026-12-06
-- 当前版本：v0.7（原生代码已按 PRD v1.2 改为多任务结构，含统计页；原型 v6 与之一致）
+- 当前版本：v0.8（多任务结构 + 统计页已编译通过；APK 已发 Release，可免登录直下）
 - 权威位置：代码 → 本仓库；需求 → 资料库（链接见 PRD.md）
+- **下载地址（给用户/真机）**：<https://github.com/Adonhb/onetap/releases/download/v0.1.0-debug/onetap-debug.apk>
 
 ## 当前状态
 
@@ -18,15 +19,17 @@
 | 双主题 | 完成 | 奶油 `#FBF6EC` 与中性黑灰 `#0E0E10`，两套独立 token |
 | 原型 | 完成 | `prototype/index.html` v6，与原生结构一致 |
 | CI | 已恢复 | `.github/workflows/build.yml` 随带 `Workflows` 权限的 token 推入 |
-| 首次编译 | **通过** | Actions run `47638447718`（2026-12-06）；artifact `one-tap-debug`，zip 9.2 MB。唯一编译错误是 `BigNumber` 的 `weight` 不在 `RowScope` 内，已修 |
-| 真机验证 | **未做** | 下一步 |
+| 首次编译 | **通过** | Actions run `47638447718`（2026-12-06）；唯一编译错误是 `BigNumber` 的 `weight` 不在 `RowScope` 内，已修 |
+| 发布 APK | **完成** | run `47638894719`（commit `1e57095`）的 artifact 取出来，作为 Release `v0.1.0-debug` 的资产发布（9.2 MB）。**用户曾说「apk 没找到」——根因是 Actions Artifacts 必须登录才能下载，Release 资产不用**，以后发版优先走 Release |
+| 真机验证 | **进行中** | 用户已用手机下载安装（2026-12-06 22:29），结果待回填 |
 
 ## 下一步（按顺序）
 
-1. 下载 Actions 里的 `one-tap-debug`（zip 解压出 APK）装真机，验 PRD 验收标准前 4 条 + 第 16–19 条（多任务隔离、同时刻多通知、上限、统计自洽）
+1. 装上 Release 里的 APK 验真机：PRD 验收标准前 4 条 + 第 16–19 条（多任务隔离、同时刻多通知、上限、统计自洽）。验完把结论回填上表「真机验证」行
 2. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）+ 首次引导页
 3. 补 `RulesTest`：连续 3 天 OK 中间夹一个法定假日；统计恒等式 `ok+pass+blank==days`
 4. 填入当年 + 次年节假日表（`assets/holidays.json`）
+5. 后续发版不要再只留 Actions artifact：直接建 Release 挂资产（见上「发布 APK」行），用户才拿得到
 
 ## 每次开工的三步
 
