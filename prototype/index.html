@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ec">
-<title>one-tap 交互原型 v5 · 奶油浅色 / 黑灰深色</title>
+<title>one-tap 交互原型 v6 · 按任务独立统计 / 上限 5 个</title>
 <style>
   :root{
     --ease:cubic-bezier(.22,.9,.3,1);
@@ -108,6 +108,8 @@
     display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px
   }
   .addrow:active{color:var(--ink2)}
+  .addrow.is-full{color:var(--ink3);opacity:.55;cursor:default}
+  .addrow.is-full:active{color:var(--ink3)}
   .empty{color:var(--ink2);font-size:12.5px;line-height:2;padding:48px 8px;text-align:center}
 
   /* ---------- 底部 tab ---------- */
@@ -130,19 +132,23 @@
   .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 
   /* ---------- 统计 ---------- */
-  .scard{background:var(--card);border-radius:20px;padding:18px 18px 15px;box-shadow:var(--shadow);margin-top:12px}
-  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-  .scol .n{font-size:29px;font-weight:600;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+  .tcard{background:var(--card);border-radius:20px;padding:15px 17px 14px;box-shadow:var(--shadow);margin-top:9px}
+  .tname{font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tsub{font-size:10.5px;color:var(--ink3);margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-top:14px}
+  .scol .n{font-size:24px;font-weight:600;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
   .scol .l{font-size:10px;color:var(--ink3);margin-top:6px;letter-spacing:.06em}
   .scol.ok .n{color:var(--ok-ink)}
   .scol.pass .n{color:var(--pass-ink)}
   .scol.blank .n{color:var(--ink3)}
-  .dbar{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;background:var(--fill);margin-top:17px}
+  .dbar{display:flex;gap:2px;height:6px;border-radius:4px;overflow:hidden;background:var(--fill);margin-top:14px}
   .dbar i{flex-grow:0;flex-basis:0;height:100%}
   .dbar .b-ok{background:var(--ok)} .dbar .b-pass{background:var(--pass)} .dbar .b-blank{background:var(--ink3);opacity:.42}
   .snote{font-size:10.5px;color:var(--ink3);margin-top:12px;letter-spacing:.01em;line-height:1.6;font-variant-numeric:tabular-nums}
 
+  .tnote{font-size:11px;color:var(--ink3);margin-top:9px;line-height:1.6}
   .sec2{font-size:10px;letter-spacing:.12em;color:var(--ink3);margin:22px 4px 9px;font-weight:500}
+  .srow .dbar{height:4px}
   .srow{display:flex;flex-direction:column;gap:9px;background:var(--card);border-radius:16px;padding:13px 15px;box-shadow:var(--shadow);margin-bottom:9px}
   .srow .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
   .srow .nm{font-size:13.5px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -455,7 +461,7 @@
   </div>
 
   <aside class="aside">
-    <h1>one-tap · v5</h1>
+    <h1>one-tap · v6</h1>
     <p>浅色奶油，深色黑灰。两套主题各自独立成一组 token，不是把浅色调暗得来的。</p>
 
     <button class="btn ghost" id="themeBtn">切换深色（黑灰）</button>
@@ -467,10 +473,12 @@
 
     <p class="sec">统计口径（已定）</p>
     <ul>
-      <li><strong>只给次数，不给百分比。</strong>主卡三个数：OK / PASS / 未打卡</li>
+      <li><strong>每个任务一张卡，各自独立统计。</strong>不做任何跨任务合计，也不出「全部任务」的总数</li>
+      <li><strong>只给次数，不给百分比。</strong>每卡三个数：OK / PASS / 未打卡</li>
       <li>未打卡 = 提醒日里没有记录的天数（不含不提醒日、不含未到的今天、不含创建当天）</li>
-      <li>年视图也只给汇总数，不做逐月趋势、不做热力图</li>
-      <li>创建前的日子淡化，年统计标注真实区间，避免把 26 天读成全年</li>
+      <li>本年也只给汇总数，不做逐月趋势、不做热力图、不做环比</li>
+      <li>创建前的日子淡化，统计标注真实区间，避免把 26 天读成全年</li>
+      <li><strong>任务上限 5 个。</strong>打卡是少数几件真在乎的事，列表长了就不再「一眼看完」</li>
     </ul>
 
     <p class="sec">深色 = 黑灰 · token</p>
@@ -582,18 +590,13 @@
     if(scope==='year')  return {from:new Date(TODAY.getFullYear(),0,1), to:new Date(TODAY), name:'本年'};
     return {from:new Date(2000,0,1), to:new Date(TODAY), name:'全部'};
   }
-  function aggregate(scope){
-    var r=scopeRange(scope), sum={ok:0,pass:0,blank:0,days:0,longest:0,from:null,to:r.to,rows:[]};
-    state.tasks.forEach(function(t){
-      var s=statRange(t,r.from,r.to);
-      if(!s){ sum.rows.push({task:t,stat:null}); return; }
-      sum.ok+=s.ok; sum.pass+=s.pass; sum.blank+=s.blank; sum.days+=s.days;
-      if(s.longest>sum.longest) sum.longest=s.longest;
-      if(!sum.from||s.from<sum.from) sum.from=s.from;
-      sum.rows.push({task:t,stat:s});
-    });
-    if(!sum.from) sum.from=r.to;
-    return sum;
+  /* 统计全部按任务独立计算，不做任何跨任务合计 */
+  function statsFor(scope){
+    var r=scopeRange(scope);
+    return {
+      range:r,
+      rows:state.tasks.map(function(t){ return {task:t, stat:statRange(t,r.from,r.to)}; })
+    };
   }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function bar(ok,pass,blank){
@@ -674,38 +677,35 @@
   /* ---------- 统计页 ---------- */
   var statsRowsEl=document.getElementById('statsRows');
   function renderStats(){
-    var scope=state.scope, sum=aggregate(scope);
-    document.getElementById('statsMeta').textContent=state.tasks.length+' 个任务';
-    var html='<div class="scard">'
-      + '<div class="sgrid">'
-      +   '<div class="scol ok"><div class="n">'+sum.ok+'</div><div class="l">OK</div></div>'
-      +   '<div class="scol pass"><div class="n">'+sum.pass+'</div><div class="l">PASS</div></div>'
-      +   '<div class="scol blank"><div class="n">'+sum.blank+'</div><div class="l">未打卡</div></div>'
-      + '</div>'
-      + bar(sum.ok,sum.pass,sum.blank)
-      + '<div class="snote">'+fmtRange(sum.from,sum.to)+' · 提醒日 '+sum.days+' 天'+(sum.longest?' · 最长连续 '+sum.longest+' 天':'')+'</div>'
-      + '</div>'
-      + '<p class="sec2">按任务</p>';
+    var res=statsFor(state.scope);
+    document.getElementById('statsMeta').textContent =
+      state.tasks.length ? '每个任务独立统计' : '还没有任务';
 
-    sum.rows.forEach(function(x){
+    var html='';
+    res.rows.forEach(function(x){
+      var t=x.task;
+      html+='<div class="tcard"><div class="tname">'+esc(t.name)+'</div>';
       if(!x.stat){
-        html+='<div class="srow"><div class="top"><span class="nm">'+esc(x.task.name)+'</span>'
-          + '<span class="skipped">该范围内尚未创建</span></div></div>';
+        html+='<div class="tnote">'+fmtShort(parse(t.createdAt))+' 创建 · 该范围内尚未创建</div></div>';
         return;
       }
       var s=x.stat;
       if(s.days===0){
-        html+='<div class="srow"><div class="top"><span class="nm">'+esc(x.task.name)+'</span>'
-          + '<span class="skipped">'+fmtShort(parse(x.task.createdAt))+' 创建 · 暂无记录</span></div></div>';
+        html+='<div class="tnote">'+fmtShort(parse(t.createdAt))+' 创建 · 该范围内还没有提醒日</div></div>';
         return;
       }
-      html+='<div class="srow">'
-        + '<div class="top"><span class="nm">'+esc(x.task.name)+'</span>'
-        +   '<span class="cnt"><b>'+s.ok+'</b> OK · '+s.pass+' PASS · '+s.blank+' 未打卡</span></div>'
+      html+='<div class="tsub">'+t.time+' · 提醒日 '+s.days+' 天</div>'
+        + '<div class="sgrid">'
+        +   '<div class="scol ok"><div class="n">'+s.ok+'</div><div class="l">OK</div></div>'
+        +   '<div class="scol pass"><div class="n">'+s.pass+'</div><div class="l">PASS</div></div>'
+        +   '<div class="scol blank"><div class="n">'+s.blank+'</div><div class="l">未打卡</div></div>'
+        + '</div>'
         + bar(s.ok,s.pass,s.blank)
-        + '</div>';
+        + '<div class="snote">'+fmtRange(s.from,s.to)
+        +   (state.settings.showStreak && s.longest ? ' · 最长连续 '+s.longest+' 天' : '')
+        + '</div></div>';
     });
-    statsRowsEl.innerHTML=html;
+    statsRowsEl.innerHTML = html || '<p class="empty">还没有任务，回任务页新建一个</p>';
   }
 
   document.getElementById('seg').addEventListener('click',function(e){
@@ -811,6 +811,7 @@
   }
 
   function render(){
+    renderAddRow();
     if(state.view==='list') renderList();
     else if(state.view==='stats') renderStats();
     else renderDetail();
@@ -916,12 +917,21 @@
     renderList();
   });
 
+  var MAX_TASKS=5;
+  function renderAddRow(){
+    var b=document.getElementById('addTask'), full=state.tasks.length>=MAX_TASKS;
+    b.disabled=full;
+    b.classList.toggle('is-full',full);
+    b.innerHTML = full ? '已达 '+MAX_TASKS+' 个任务上限' : '<span>＋</span>新建任务';
+  }
   document.getElementById('addTask').addEventListener('click',function(){
+    if(state.tasks.length>=MAX_TASKS) return;
     document.getElementById('newName').value='';
     document.getElementById('newTime').value='21:00';
     openSheet(document.getElementById('newSheet'));
   });
   document.getElementById('newCreate').addEventListener('click',function(){
+    if(state.tasks.length>=MAX_TASKS){ closeSheets(); return; }
     var name=document.getElementById('newName').value.trim(); if(!name) return;
     state.tasks.push({id:'t'+Date.now(),name:name,time:document.getElementById('newTime').value||'21:00',
       createdAt:key(TODAY),exclude:true,skipWeekend:true,skipHoliday:true,records:{}});

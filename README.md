@@ -4,11 +4,15 @@
 
 极简 Android 打卡应用：到点在通知栏弹一条通知，直接点 **OK** 或 **PASS**，不用打开 App。日历上用颜色记录结果——绿色是 OK，红色是 PASS，灰色是没打卡。
 
+**任务最多 5 个**，每个任务有自己的提醒时间与排除规则（周末 / 法定节假日），互不干扰。
+**统计按任务独立**，只给次数（OK / PASS / 未打卡），不给完成率，也不做跨任务合计。
+
 **完全离线**：不声明 `INTERNET` 权限，数据只存在本机。
 
 ## 现在是什么状态
 
-仓库处于 **v0.1 骨架阶段**，尚未编译验证（首次构建由 GitHub Actions 完成，见下）。
+- **原型**：v6（多任务 + 独立统计 + 奶油/黑灰双主题），可直接点开 `prototype/index.html`
+- **原生代码**：v0.1 骨架（单任务结构，未编译验证），需按 PRD v1.2 改造
 
 已完成：
 
@@ -22,6 +26,7 @@
 
 待补：
 
+- **按 PRD v1.2 改造原生代码**：任务列表页、任务详情（日历）、按任务独立的规则与通知、统计页、5 个上限
 - 中国法定节假日 / 调休数据（`app/src/main/assets/holidays.json` 目前为空，规则自动降级为「仅按周末」）
 - 应用图标（当前用系统默认图标）
 - 首次引导页
@@ -42,9 +47,9 @@ git push  →  GitHub Actions  →  Actions 页面下载 one-tap-debug APK  → 
 ```
 app/src/main/java/com/adonhb/onetap/
 ├── data/        SettingsStore（设置）、CheckInStore（记录 JSON）
-├── domain/      Rules（提醒日判断、连续天数）、HolidayTable（节假日表）
+├── domain/      Rules（提醒日判断、连续天数、区间统计）、HolidayTable（节假日表）
 ├── notify/      Reminders（调度 + 通知构建）、Receivers（提醒/按钮/开机）
-├── ui/          Theme、Root、CalendarScreen、SettingsScreen
+├── ui/          Theme、Root、CalendarScreen、SettingsScreen（+ 待加 TaskList / Stats）
 └── MainActivity.kt
 ```
 
