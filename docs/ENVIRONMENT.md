@@ -7,7 +7,7 @@
 需要的东西只有 git（或直接改仓库里的文件）。
 
 ```bash
-git clone https://github.com/Adonhb/one-tap.git
+git clone https://github.com/Adonhb/onetap.git
 # 改代码
 git commit -m "feat: xxx"
 git push
@@ -61,7 +61,7 @@ gradle assembleDebug --no-daemon
 
 ## 四、换机恢复清单
 
-1. `git clone https://github.com/Adonhb/one-tap.git`
+1. `git clone https://github.com/Adonhb/onetap.git`
 2. 读 `docs/HANDOFF.md`（当前做到哪、下一步是什么）
 3. 读 `docs/PRD.md`（需求与决策，完整版在资料库）
 4. 确认分支：`git log --oneline -5`

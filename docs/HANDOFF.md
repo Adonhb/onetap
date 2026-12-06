@@ -3,7 +3,7 @@
 **每次在临时环境开工，先读这一页，再读 [PRD.md](PRD.md)。收工前更新「当前状态」和「下一步」。**
 
 - 最后更新：2026-12-06
-- 当前版本：v0.1.0（骨架，未编译验证）
+- 当前版本：v0.4（原型已到多任务 + 统计页 + 双主题；原生代码仍是单任务骨架，未编译验证）
 - 权威位置：代码 → 本仓库；需求 → 资料库（链接见 PRD.md）
 
 ## 当前状态
@@ -16,24 +16,26 @@
 | 数据层 | 完成 | JSON 原子写 + SharedPreferences |
 | 日历界面 | 完成（未验证） | 月视图、四色状态、点日改状态 |
 | 设置界面 | 完成（未验证） | 开关组、生效规则文案、节假日缺数据提示 |
-| 原型 | 完成 | `prototype/index.html`，定交互用 |
-| CI | 已配置 | push 到 main 自动出 debug APK |
+| 原型 | 完成 | `prototype/index.html`：任务列表 / 统计 / 任务详情三级，奶油浅色 + 黑灰深色（`?theme=dark`） |
+| 统计页 | 仅原型 | 口径已定：**只给 OK/PASS/未打卡 三个次数，不做完成率、不做热力图** |
+| CI | 已配置但未推入 | `.github/workflows/build.yml` 因 token 缺 `Workflows` 权限被排除在提交外 |
 | 首次编译 | **待执行** | 第一次 CI 结果决定后续修哪里 |
 
 ## 下一步（按顺序）
 
-1. 推送后看 Actions 首次构建结果。编译错误集中修（大概率是 Compose 导入或 Gradle 版本）。
-2. 出 APK 后装真机，验证 PRD 验收标准第 1–4 条：准点、按钮、颜色、留空。
-3. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）。
-4. 补首次引导页。
-5. 补 `RulesTest`：重点测「连续 3 天 OK 中间夹一个法定假日」。
-6. 填入当年 + 次年节假日表（`assets/holidays.json`）。
+1. 原型定稿（统计页层级、新建任务流程）→ 需求文档 v1.2，同步 README / `docs/PRD.md`
+2. 按 v1.2 改原生代码：任务列表页、统计页、详情页；`Record` 主键改 `(taskId, date)`，`Task` 增加 `createdAt`
+3. 换一个带 `Workflows: Read and write` 的 token，把 CI 推上去，看首次构建结果
+4. 出 APK 后装真机，验证 PRD 验收标准第 1–4 条：准点、按钮、颜色、留空
+5. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）+ 首次引导页
+6. 补 `RulesTest`：重点测「连续 3 天 OK 中间夹一个法定假日」
+7. 填入当年 + 次年节假日表（`assets/holidays.json`）
 
 ## 每次开工的三步
 
 ```bash
 # 1. 拿代码（公开仓库，无需凭证）
-git clone https://github.com/Adonhb/one-tap.git
+git clone https://github.com/Adonhb/onetap.git
 
 # 2. 读交接
 cat docs/HANDOFF.md
