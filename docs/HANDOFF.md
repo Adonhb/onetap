@@ -3,33 +3,30 @@
 **每次在临时环境开工，先读这一页，再读 [PRD.md](PRD.md)。收工前更新「当前状态」和「下一步」。**
 
 - 最后更新：2026-12-06
-- 当前版本：v0.6（原型 v6：多任务 + 按任务独立统计 + 上限 5 个 + 奶油/黑灰双主题；原生代码仍是单任务骨架，未编译验证）
+- 当前版本：v0.7（原生代码已按 PRD v1.2 改为多任务结构，含统计页；原型 v6 与之一致）
 - 权威位置：代码 → 本仓库；需求 → 资料库（链接见 PRD.md）
 
 ## 当前状态
 
 | 模块 | 状态 | 说明 |
 | --- | --- | --- |
-| 工程骨架 | 完成 | Gradle 8.9 / AGP 8.7.3 / Kotlin 2.0.21 / compileSdk 35 |
-| 领域规则 | 完成 | `isRemindDay`、`kindOf`、`streak`、`okCount`，纯函数、无 Android 依赖（除 SettingsStore） |
-| 通知链路 | 完成（未验证） | 排程 / 双按钮 / 直接落库 / 失败兜底 / 开机重排 |
-| 数据层 | 完成 | JSON 原子写 + SharedPreferences |
-| 日历界面 | 完成（未验证） | 月视图、四色状态、点日改状态 |
-| 设置界面 | 完成（未验证） | 开关组、生效规则文案、节假日缺数据提示 |
-| 原型 | 完成 | `prototype/index.html`：任务列表 / 统计 / 任务详情三级，奶油浅色 + 黑灰深色（`?theme=dark`） |
-| 统计页 | 仅原型 | 口径已定：**只给 OK/PASS/未打卡 三个次数，不做完成率、不做热力图** |
-| CI | 已配置但未推入 | `.github/workflows/build.yml` 因 token 缺 `Workflows` 权限被排除在提交外 |
-| 首次编译 | **待执行** | 第一次 CI 结果决定后续修哪里 |
+| 工程骨架 | 完成 | Gradle 8.9 / AGP 8.7.3 / Kotlin 2.0.21 / compileSdk 35，已加 `compose.foundation` |
+| 数据层 | 完成 | `Task` 带自己的时间与三开关；`TaskStore` 单 JSON 原子写 + 5 个上限；`SettingsStore` 只留跨任务项 |
+| 领域规则 | 完成 | 全部按任务：`isRemindDay(task,date)`、`kindOf`、`streak`、`longestOk`、`stat`、`monthCount` |
+| 通知链路 | 完成（未验证） | 每任务一条通知 + 一个闹钟；ID 由 taskId 派生；双按钮只写自己；超窗口有提示 |
+| 界面 | 完成（未验证） | 任务列表 / 任务详情（月历 + 五项图例）/ 独立统计页 / 全局设置 / 新建与任务设置弹层 |
+| 双主题 | 完成 | 奶油 `#FBF6EC` 与中性黑灰 `#0E0E10`，两套独立 token |
+| 原型 | 完成 | `prototype/index.html` v6，与原生结构一致 |
+| CI | 已恢复 | `.github/workflows/build.yml` 随带 `Workflows` 权限的 token 推入 |
+| 首次编译 | **进行中** | 见 Actions 页；这次是第一次真实编译，报错按条修 |
 
 ## 下一步（按顺序）
 
-1. 原型定稿（统计页层级、新建任务流程）→ 需求文档 v1.2，同步 README / `docs/PRD.md`
-2. 按 v1.2 改原生代码：任务列表页、统计页、详情页；`Record` 主键改 `(taskId, date)`，`Task` 增加 `createdAt`
-3. 换一个带 `Workflows: Read and write` 的 token，把 CI 推上去，看首次构建结果
-4. 出 APK 后装真机，验证 PRD 验收标准第 1–4 条：准点、按钮、颜色、留空
-5. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）+ 首次引导页
-6. 补 `RulesTest`：重点测「连续 3 天 OK 中间夹一个法定假日」
-7. 填入当年 + 次年节假日表（`assets/holidays.json`）
+1. 看 Actions 首次构建结果，按编译错误修到出 APK
+2. 装真机验证 PRD 验收标准前 4 条 + 第 16–19 条（多任务隔离、同时刻多通知、上限、统计自洽）
+3. 补应用图标（自适应图标，前景用 `ic_notification` 的勾）+ 首次引导页
+4. 补 `RulesTest`：连续 3 天 OK 中间夹一个法定假日；统计恒等式 `ok+pass+blank==days`
+5. 填入当年 + 次年节假日表（`assets/holidays.json`）
 
 ## 每次开工的三步
 
@@ -56,7 +53,9 @@ git log --oneline -5
 
 ## 已知坑
 
-- `Reminders.scheduleNext()` 在 `Application.onCreate` 和 `MainActivity.onCreate` 都会调：重复调用是安全的（内部先 cancel），但不要忘了改时间后也要调，否则新时间不生效。
+- `Reminders.scheduleAll()` 在 `Application.onCreate` 和 `MainActivity.onCreate` 都会调：重复调用安全（内部先 cancel），但改任务时间后必须对该任务调 `scheduleTask`，否则新时间不生效。
 - `ActionReceiver` 里的 `goAsync()` 必须 `finish()`，否则系统会杀进程并报广播超时。
-- `CheckInStore` 的 `persist()` 在删除旧文件后 `renameTo`：某些文件系统上 `renameTo` 覆盖会失败，所以先 delete 再 rename。
+- `TaskStore.persist()` 在删除旧文件后 `renameTo`：某些文件系统上 `renameTo` 覆盖会失败，所以先 delete 再 rename；失败时内存会回滚，别把回滚删掉。
+- 通知 ID 与 PendingIntent 的 requestCode 都从 taskId 派生（`"n:$id"` / `"alarm:$id"` / `"ok:$id"`）。用固定常量会让第二个任务覆盖第一个——这是最容易踩的坑。
+- `EXTRA_OPEN_TASK` 依赖 `MainActivity` 的 `launchMode="singleTop"`，改 Manifest 时别去掉。
 - 本机没有 JDK 时不要试图 `./gradlew`，直接推 GitHub 让 CI 编译。
