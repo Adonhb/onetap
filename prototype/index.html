@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f2f2ef">
-<title>one-tap 交互原型</title>
+<title>one-tap 交互原型 v2 · 多任务</title>
 <style>
   :root{
     --bg:#f2f2ef;
@@ -43,6 +43,7 @@
     flex:0 0 auto;
   }
   .screen{position:absolute;inset:0;padding:26px 20px 20px;display:flex;flex-direction:column}
+  .off{display:none!important}
 
   .statusbar{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:18px;letter-spacing:.2px}
 
@@ -58,12 +59,45 @@
   }
   .gear{
     border:0;background:transparent;color:var(--sub);font-size:12px;
-    padding:4px 2px;cursor:pointer
+    padding:4px 2px;cursor:pointer;font-family:inherit
   }
+  .nav-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .backlink{border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 0;cursor:pointer;font-family:inherit}
+  .backlink:active{opacity:.6}
 
+  /* ---------- 任务列表 ---------- */
+  .tasks{display:flex;flex-direction:column;gap:9px;margin-top:19px;overflow-y:auto;flex:1;padding-bottom:4px}
+  .task-row{
+    text-align:left;width:100%;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:13px 14px 12px;cursor:pointer;font:inherit;color:inherit;
+    transition:transform .08s ease, border-color .18s;
+  }
+  .task-row:active{transform:scale(.985);border-color:#d6d6d2}
+  .tr-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .tr-name{font-size:14px;font-weight:600;letter-spacing:-.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tr-meta{font-size:11.5px;color:var(--sub);margin-top:4px;display:flex;gap:6px;align-items:center}
+  .sep{color:#cececa}
+  .pill{font-size:10.5px;font-weight:600;border-radius:999px;padding:3px 8px;white-space:nowrap;border:1px solid transparent;flex:0 0 auto}
+  .pill.ok{color:var(--ok);background:rgba(46,158,98,.1);border-color:rgba(46,158,98,.25)}
+  .pill.pass{color:var(--pass);background:rgba(210,75,69,.09);border-color:rgba(210,75,69,.22)}
+  .pill.none{color:var(--sub);background:var(--soft);border-color:var(--line)}
+  .pill.rest{color:#b7b7b3;background:transparent;font-weight:500}
+
+  .dots{display:flex;gap:5px;margin-top:11px}
+  .dots i{display:block;height:5px;flex:1;border-radius:2px;background:#ececea}
+  .dots i.ok{background:var(--ok)}
+  .dots i.pass{background:var(--pass)}
+  .dots i.rest{background:#f1f1ee}
+  .dots i.today{box-shadow:0 0 0 1.5px rgba(27,27,31,.55) inset}
+
+  .add-row{margin-top:12px;border:1px dashed #d9d9d4;background:transparent;border-radius:14px;padding:12px;color:var(--sub);font-size:12.5px;cursor:pointer;font-family:inherit}
+  .add-row:active{background:var(--soft)}
+  .empty{text-align:center;color:var(--sub);font-size:12.5px;padding:52px 10px;line-height:1.9}
+
+  /* ---------- 日历 ---------- */
   .monthbar{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
   .month-label{font-size:13px;font-weight:500}
-  .nav{border:0;background:transparent;color:var(--sub);font-size:18px;line-height:1;padding:4px 10px;cursor:pointer;border-radius:8px}
+  .nav{border:0;background:transparent;color:var(--sub);font-size:18px;line-height:1;padding:4px 10px;cursor:pointer;border-radius:8px;font-family:inherit}
   .nav:hover{background:var(--soft)}
 
   .weekhead{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px}
@@ -98,12 +132,14 @@
   }
   .cell.ok .mark,.cell.pass .mark{color:rgba(255,255,255,.9)}
 
-  .legend{display:flex;gap:16px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--sub)}
+  .legend{display:flex;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--sub)}
   .legend i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
   .legend .sw-ok{background:var(--ok)}
   .legend .sw-pass{background:var(--pass)}
   .legend .sw-blank{border:1px solid var(--line)}
+  .legend .sw-rest{background:#f1f1ee}
 
+  /* ---------- 通知 ---------- */
   .notif{
     position:absolute;left:12px;right:12px;top:12px;
     background:rgba(255,255,255,.97);
@@ -124,7 +160,7 @@
   .notif-actions{display:flex;justify-content:flex-end;gap:7px;margin-top:11px}
   .act{
     font-size:12px;font-weight:500;padding:6px 15px;border-radius:999px;
-    border:1px solid var(--line);background:#fff;cursor:pointer
+    border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit
   }
   .act.ok{color:var(--ok);border-color:rgba(46,158,98,.35)}
   .act.pass{color:var(--pass);border-color:rgba(210,75,69,.35)}
@@ -142,31 +178,34 @@
     transition:transform .28s cubic-bezier(.22,.9,.3,1);
     z-index:80;
     border-top:1px solid var(--line);
+    max-height:90%;
+    overflow-y:auto;
   }
   .sheet.show{transform:translateY(0)}
   .sheet h3{margin:0;font-size:14px;font-weight:600}
-  .sheet .hint{font-size:12px;color:var(--sub);margin:4px 0 12px}
+  .sheet .hint{font-size:12px;color:var(--sub);margin:4px 0 12px;line-height:1.6}
   .sheet .row{
-    display:flex;justify-content:space-between;align-items:center;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
     padding:11px 0;border-top:1px solid var(--line)
   }
   .sheet .row:first-of-type{border-top:0}
   .sheet .row-label{font-size:13px}
-  .sheet .row-sub{font-size:11px;color:var(--sub);margin-top:2px}
+  .sheet .row-sub{font-size:11px;color:var(--sub);margin-top:2px;line-height:1.5}
   .choice{
     display:block;width:100%;text-align:left;background:var(--soft);
     border:1px solid var(--line);border-radius:12px;padding:12px 14px;
-    font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:8px
+    font-size:13.5px;font-weight:500;cursor:pointer;margin-bottom:8px;font-family:inherit;color:inherit
   }
   .choice .k{font-weight:600}
   .choice[disabled]{opacity:.4;cursor:not-allowed}
   .choice.ok .k{color:var(--ok)}
   .choice.pass .k{color:var(--pass)}
-  .close{display:block;width:100%;background:transparent;border:0;color:var(--sub);font-size:12px;padding:8px;cursor:pointer}
+  .close{display:block;width:100%;background:transparent;border:0;color:var(--sub);font-size:12px;padding:10px;cursor:pointer;font-family:inherit}
+  .danger{display:block;width:100%;text-align:center;border:1px solid rgba(210,75,69,.28);color:var(--pass);background:transparent;border-radius:12px;padding:11px;font-size:13px;margin-top:14px;cursor:pointer;font-family:inherit}
 
   .toggle{
     width:38px;height:22px;border-radius:999px;background:#dcdcd8;position:relative;
-    cursor:pointer;transition:background .18s;flex:0 0 auto;border:0
+    cursor:pointer;transition:background .18s;flex:0 0 auto;border:0;padding:0
   }
   .toggle.on{background:var(--ok)}
   .toggle span{
@@ -174,10 +213,25 @@
     background:#fff;transition:left .18s;box-shadow:0 1px 2px rgba(0,0,0,.15)
   }
   .toggle.on span{left:18px}
+  .toggle[disabled]{opacity:.3;cursor:not-allowed}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .chip{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:6px 11px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .field{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+  .field:first-of-type{border-top:0}
+  .field label{font-size:13px}
+  input[type=time],input[type=text]{
+    font:inherit;font-size:13px;border:1px solid var(--line);background:var(--soft);
+    border-radius:9px;padding:6px 9px;color:inherit;width:120px;text-align:right
+  }
+  input[type=text]{width:180px;text-align:left}
+  input:focus{outline:1.5px solid var(--ink);outline-offset:-1px}
 
   .aside{width:300px;font-size:12.5px;line-height:1.75;color:var(--sub)}
   .aside h1{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 4px}
   .aside p{margin:0 0 12px}
+  .aside .sec{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#b3b3b8;margin:20px 0 8px}
   .aside ul{margin:0 0 16px;padding-left:16px}
   .aside li{margin-bottom:5px}
   .aside .kbd{
@@ -186,9 +240,10 @@
   }
   .simulate{
     width:100%;background:var(--ink);color:#fff;border:0;border-radius:11px;
-    padding:11px 14px;font-size:12.5px;font-weight:500;cursor:pointer;margin-bottom:14px
+    padding:11px 14px;font-size:12.5px;font-weight:500;cursor:pointer;margin-bottom:8px;font-family:inherit
   }
   .simulate:active{opacity:.85}
+  .simulate.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
   .footnote{font-size:11px;color:#a8a8ad;border-top:1px solid var(--line);padding-top:12px}
 
   @media (max-width:760px){
@@ -204,17 +259,39 @@
 <body>
 <div class="stage">
   <div class="phone">
-    <div class="screen">
-      <div class="statusbar"><span>中国移动</span><span id="clock">21:00</span></div>
+
+    <!-- ============ 首页：任务列表 ============ -->
+    <div class="screen" id="listView">
+      <div class="statusbar"><span>one-tap</span><span id="clock">20:41</span></div>
 
       <div class="head">
         <div>
-          <p class="habit" id="habitName">跑步 30 分钟</p>
-          <p class="sub" id="monthStat">12 月 · 本月 5 次 OK</p>
+          <p class="habit">今天</p>
+          <p class="sub" id="listDate"></p>
+        </div>
+        <div class="head-right">
+          <button class="gear" id="openGlobal">设置</button>
+        </div>
+      </div>
+
+      <div class="tasks" id="tasks"></div>
+      <button class="add-row" id="addTask">＋ 新建任务</button>
+    </div>
+
+    <!-- ============ 任务详情：日历 + 该任务的规则 ============ -->
+    <div class="screen off" id="detailView">
+      <div class="nav-row">
+        <button class="backlink" id="backToList">‹ 任务</button>
+        <button class="gear" id="openTaskSet">设置</button>
+      </div>
+
+      <div class="head">
+        <div>
+          <p class="habit" id="taskName">跑步 30 分钟</p>
+          <p class="sub" id="taskMeta">21:00 · 本月 5 次 OK</p>
         </div>
         <div class="head-right">
           <span class="badge" id="streakBadge">连续 6 天</span>
-          <button class="gear" id="openSettings">设置</button>
         </div>
       </div>
 
@@ -231,14 +308,15 @@
         <span><i class="sw-ok"></i>OK</span>
         <span><i class="sw-pass"></i>PASS</span>
         <span><i class="sw-blank"></i>未打卡</span>
-        <span style="margin-left:auto">演示数据</span>
+        <span><i class="sw-rest"></i>不提醒</span>
       </div>
     </div>
 
+    <!-- ============ 通知栏 ============ -->
     <div class="notif" id="notif">
       <div class="notif-top"><span class="dot"></span><span id="notifApp">one-tap · 21:00</span></div>
       <p class="notif-title" id="notifTitle">跑步 30 分钟</p>
-      <p class="notif-text" id="notifText">12 月 6 日 · 今天怎么样？</p>
+      <p class="notif-text" id="notifText">今天怎么样？</p>
       <div class="notif-actions">
         <button class="act ok" data-pick="ok">OK</button>
         <button class="act pass" data-pick="pass">PASS</button>
@@ -247,6 +325,7 @@
 
     <div class="mask" id="mask"></div>
 
+    <!-- 某一天 -->
     <div class="sheet" id="daySheet">
       <h3 id="dayTitle">12 月 6 日</h3>
       <p class="hint" id="dayHint">今天算做到了吗？</p>
@@ -256,289 +335,485 @@
       <button class="close" data-close>关闭</button>
     </div>
 
-    <div class="sheet" id="setSheet">
-      <h3>设置</h3>
-      <p class="hint" id="ruleHint">当前：周末、法定节假日不提醒，调休上班日正常提醒</p>
-
-      <div class="row">
-        <div>
-          <div class="row-label">排除节假日</div>
-          <div class="row-sub">关闭后每天都提醒</div>
-        </div>
-        <button class="toggle on" data-toggle="exclude"><span></span></button>
-      </div>
-
-      <div class="row">
-        <div>
-          <div class="row-label">跳过周末</div>
-          <div class="row-sub">周六、周日不提醒</div>
-        </div>
-        <button class="toggle on" data-toggle="skipWeekend"><span></span></button>
-      </div>
-
-      <div class="row">
-        <div>
-          <div class="row-label">跳过法定节假日</div>
-          <div class="row-sub">调休上班日仍然提醒</div>
-        </div>
-        <button class="toggle on" data-toggle="skipHoliday"><span></span></button>
-      </div>
-
-      <div class="row">
-        <div>
-          <div class="row-label">显示连续天数</div>
-          <div class="row-sub">只在顶部显示数字，不推送</div>
-        </div>
-        <button class="toggle on" data-toggle="showStreak"><span></span></button>
-      </div>
-
+    <!-- 任务自己的设置 -->
+    <div class="sheet" id="taskSetSheet">
+      <h3 id="tsTitle">任务设置</h3>
+      <p class="hint" id="tsHint">周末、法定节假日不提醒，调休上班日正常提醒</p>
+      <div id="tsBody"></div>
+      <button class="danger" id="tsDelete">删除这个任务</button>
       <button class="close" data-close>完成</button>
     </div>
+
+    <!-- 全局设置 -->
+    <div class="sheet" id="globalSheet">
+      <h3>设置</h3>
+      <p class="hint">这里只放跨任务的东西。任务自己的提醒时间在任务详情里。</p>
+      <div class="field">
+        <div>
+          <div class="row-label">启动时进入</div>
+          <div class="row-sub">直接打开某个任务，跳过列表</div>
+        </div>
+      </div>
+      <div class="chips" id="autoOpenChips"></div>
+      <div class="field" style="margin-top:8px">
+        <div>
+          <div class="row-label">显示连续天数</div>
+          <div class="row-sub">只在界面显示数字，不推送、不庆祝</div>
+        </div>
+        <button class="toggle on" id="toggleStreak"><span></span></button>
+      </div>
+      <button class="close" data-close>完成</button>
+    </div>
+
+    <!-- 新建任务 -->
+    <div class="sheet" id="newSheet">
+      <h3>新建任务</h3>
+      <p class="hint">先给个名字和时间，其他规则建完再调。</p>
+      <div class="field">
+        <label>任务名</label>
+        <input type="text" id="newName" placeholder="跑步 30 分钟" maxlength="20">
+      </div>
+      <div class="field">
+        <label>提醒时间</label>
+        <input type="time" id="newTime" value="21:00">
+      </div>
+      <button class="choice ok" id="newCreate" style="margin-top:14px;text-align:center">创建</button>
+      <button class="close" data-close>取消</button>
+    </div>
+
   </div>
 
   <aside class="aside">
-    <h1>one-tap 交互原型</h1>
-    <p>用来定交互，不是成品。数据不会保存，刷新即回到初始状态。</p>
+    <h1>one-tap 原型 v2 · 多任务</h1>
+    <p>用来定交互，不是成品。数据不保存，刷新回到初始状态。</p>
 
-    <button class="simulate" id="simulate">模拟一条通知栏提醒</button>
+    <p class="sec">模拟通知栏</p>
+    <p style="margin-bottom:4px">选一个任务，发一条它的提醒：</p>
+    <div class="chips" id="notifChips"></div>
+    <button class="simulate" id="simulate" style="margin-top:10px">发送提醒通知</button>
+    <button class="simulate ghost" id="coldStart">模拟冷启动（重开 App）</button>
 
-    <p><strong style="color:#1b1b1f">可以试的：</strong></p>
+    <p class="sec">可以试的</p>
     <ul>
-      <li>点任意日期 → 弹层里选 OK / PASS / 清除</li>
-      <li>模拟通知 → 直接在通知栏点按钮，日历立刻变色</li>
-      <li>设置里关掉「排除节假日」→ 周末不再是灰色</li>
-      <li>关掉「显示连续天数」→ 顶部徽标消失</li>
-      <li>翻到下个月 → 未来日期变淡</li>
+      <li>点任务行 → 进入它的日历，点任意日期改状态</li>
+      <li>发通知 → <strong>直接在通知上点 OK</strong>，返回列表看那一行立刻变绿</li>
+      <li>「读书」是每天都提醒，「跑步」是周末不提醒 → 同一屏看到两种规则</li>
+      <li>设置 → 启动时进入改成某个任务 → 点「模拟冷启动」，App 直接落在那个任务</li>
+      <li>详情 → 设置 → 关掉「排除节假日」，灰格变回可打卡</li>
     </ul>
 
-    <p><strong style="color:#1b1b1f">状态语义：</strong><br>
-      绿 = OK，红 = PASS，灰框 = 提醒了但没回应，淡色 = 非提醒日或未来。</p>
+    <p class="sec">状态语义</p>
+    <p>绿 = OK，红 = PASS，灰框 = 提醒了没回应，无填充 = 非提醒日或未来。</p>
 
-    <p class="footnote">法定节假日表尚未填入真实数据，所以这里只有周末规则生效。这是刻意的：编造节日日期比没有更糟。填入方式见仓库 <span class="kbd">assets/holidays.json</span>。</p>
+    <p class="footnote">节假日表仍为空，所以只有周末规则生效。这是刻意的：编造节日日期比没有更糟。</p>
   </aside>
 </div>
 
 <script>
 (function(){
-  var TODAY = new Date(2026, 11, 6);
-  var state = {
-    month: new Date(2026, 11, 1),
-    records: {},
-    settings: { exclude: true, skipWeekend: true, skipHoliday: true, showStreak: true }
-  };
-
+  /* ---------- 工具 ---------- */
   function key(d){
-    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
   function sameDay(a,b){
     return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
   }
-  function isWeekend(d){
-    var w = d.getDay();
-    return w === 0 || w === 6;
+  function fmtDate(d){
+    return (d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 周'+'日一二三四五六'[d.getDay()];
   }
-  function isRemindDay(d){
-    if(!state.settings.exclude) return true;
-    if(isWeekend(d)) return !state.settings.skipWeekend;
-    return true;
+  function isWeekend(d){ var w=d.getDay(); return w===0||w===6; }
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  var TODAY=(function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); })();
+
+  /* ---------- 状态 ---------- */
+  var state={
+    tasks:[],
+    settings:{ autoOpen:'', showStreak:true },
+    view:'list',
+    taskId:null,
+    month:new Date(TODAY.getFullYear(), TODAY.getMonth(), 1)
+  };
+
+  function task(id){
+    for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i];
+    return null;
   }
-  function seed(){
-    var cursor = new Date(2026, 10, 17);
-    var end = new Date(2026, 11, 5);
-    var passes = { '2026-11-21': 1, '2026-11-26': 1 };
-    while(cursor <= end){
-      var k = key(cursor);
-      state.records[k] = passes[k] ? 'pass' : 'ok';
-      cursor.setDate(cursor.getDate() + 1);
+
+  /* ---------- 规则（每个任务独立一套） ---------- */
+  function isRemindDay(t,d){
+    if(!t.exclude) return true;
+    if(isWeekend(d)) return !t.skipWeekend;
+    return true;   // 节假日表为空，法定节假日判断暂无数据
+  }
+  function streak(t){
+    var n=0, d=new Date(TODAY), guard=0;
+    while(guard++<500){
+      var r=t.records[key(d)];
+      if(r==='ok') n++;
+      else if(r==='pass') return n;
+      else if(!sameDay(d,TODAY) && isRemindDay(t,d)) return n;  // 过去的提醒日漏了就断
+      d.setDate(d.getDate()-1);
     }
+    return n;
   }
-  function streak(){
-    var count = 0, cursor = new Date(TODAY), guard = 0;
-    while(guard++ < 400){
-      var rec = state.records[key(cursor)];
-      if(sameDay(cursor, TODAY)){
-        if(rec === 'ok') count++;
-        else if(rec === 'pass') return count;
-      } else if(rec === 'ok'){
-        count++;
-      } else if(rec === 'pass'){
-        return count;
-      } else if(!isRemindDay(cursor)){
-      } else {
-        return count;
-      }
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return count;
-  }
-  function okCount(monthDate){
-    var n = 0;
-    for(var k in state.records){
-      if(state.records[k] !== 'ok') continue;
-      var parts = k.split('-');
-      if(+parts[0] === monthDate.getFullYear() && +parts[1] === monthDate.getMonth()+1) n++;
+  function okCount(t,m){
+    var n=0;
+    for(var k in t.records){
+      if(t.records[k]!=='ok') continue;
+      var p=k.split('-');
+      if(+p[0]===m.getFullYear() && +p[1]===m.getMonth()+1) n++;
     }
     return n;
   }
 
-  var weekhead = document.getElementById('weekhead');
-  ['一','二','三','四','五','六','日'].forEach(function(d){
-    var s = document.createElement('span');
-    s.textContent = d;
-    weekhead.appendChild(s);
+  /* ---------- 种子数据 ---------- */
+  function seed(){
+    state.tasks=[
+      {id:'run', name:'跑步 30 分钟', time:'21:00', exclude:true,  skipWeekend:true,  skipHoliday:true,  records:{}},
+      {id:'read',name:'读书 20 页',   time:'22:30', exclude:false, skipWeekend:false, skipHoliday:false, records:{}},
+      {id:'med', name:'冥想 10 分钟', time:'07:30', exclude:true,  skipWeekend:false, skipHoliday:true,  records:{}}
+    ];
+    state.tasks.forEach(function(t,ti){
+      for(var back=26; back>=1; back--){
+        var d=new Date(TODAY); d.setDate(d.getDate()-back);
+        if(!isRemindDay(t,d)) continue;
+        var h=(d.getDate()*7 + ti*13 + d.getMonth()*3) % 11;
+        t.records[key(d)] = (h===0||h===5) ? 'pass' : 'ok';
+      }
+    });
+    task('med').records[key(TODAY)]='ok';
+  }
+
+  /* ---------- 列表 ---------- */
+  var tasksEl=document.getElementById('tasks');
+
+  function pillOf(t){
+    var r=t.records[key(TODAY)];
+    if(r==='ok') return {c:'ok', s:'OK'};
+    if(r==='pass') return {c:'pass', s:'PASS'};
+    if(!isRemindDay(t,TODAY)) return {c:'rest', s:'今天不提醒'};
+    return {c:'none', s:'未打卡'};
+  }
+
+  function renderList(){
+    document.getElementById('listDate').textContent =
+      fmtDate(TODAY) + ' · ' + state.tasks.length + ' 个任务';
+
+    if(!state.tasks.length){
+      tasksEl.innerHTML='<div class="empty">还没有任务。<br>点下面新建一个，一天只问一句。</div>';
+      return;
+    }
+
+    var html='';
+    state.tasks.forEach(function(t){
+      var p=pillOf(t), meta=[t.time];
+      if(state.settings.showStreak) meta.push('连续 '+streak(t)+' 天');
+
+      var dots='';
+      for(var i=6;i>=0;i--){
+        var d=new Date(TODAY); d.setDate(d.getDate()-i);
+        var r=t.records[key(d)], cls='';
+        if(r==='ok') cls='ok'; else if(r==='pass') cls='pass';
+        else if(!isRemindDay(t,d)) cls='rest';
+        if(i===0) cls+=' today';
+        dots += '<i class="'+cls+'"></i>';
+      }
+
+      html += '<button class="task-row" data-id="'+t.id+'">'
+        +   '<div class="tr-top">'
+        +     '<span class="tr-name">'+esc(t.name)+'</span>'
+        +     '<span class="pill '+p.c+'">'+p.s+'</span>'
+        +   '</div>'
+        +   '<div class="tr-meta"><span>'+meta.join('</span><span class="sep">·</span><span>')+'</span></div>'
+        +   '<div class="dots">'+dots+'</div>'
+        + '</button>';
+    });
+    tasksEl.innerHTML=html;
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  tasksEl.addEventListener('click', function(e){
+    var row=e.target.closest('.task-row');
+    if(!row) return;
+    openTask(row.dataset.id);
   });
 
-  var grid = document.getElementById('grid');
-  var selectedDate = null;
+  /* ---------- 详情 ---------- */
+  var weekhead=document.getElementById('weekhead');
+  ['一','二','三','四','五','六','日'].forEach(function(d){
+    var s=document.createElement('span'); s.textContent=d; weekhead.appendChild(s);
+  });
 
-  function render(){
-    var m = state.month;
-    document.getElementById('monthLabel').textContent = m.getFullYear() + ' 年 ' + (m.getMonth()+1) + ' 月';
-    document.getElementById('monthStat').textContent = (m.getMonth()+1) + ' 月 · 本月 ' + okCount(m) + ' 次 OK';
+  var grid=document.getElementById('grid');
+  var selectedDate=null;
 
-    var badge = document.getElementById('streakBadge');
-    badge.style.display = state.settings.showStreak ? '' : 'none';
-    badge.textContent = '连续 ' + streak() + ' 天';
+  function openTask(id){
+    var t=task(id); if(!t) return;
+    state.view='detail'; state.taskId=id;
+    state.month=new Date(TODAY.getFullYear(), TODAY.getMonth(), 1);
+    document.getElementById('listView').classList.add('off');
+    document.getElementById('detailView').classList.remove('off');
+    render();
+  }
 
-    grid.innerHTML = '';
-    var first = new Date(m.getFullYear(), m.getMonth(), 1);
-    var offset = (first.getDay() + 6) % 7;
-    var days = new Date(m.getFullYear(), m.getMonth()+1, 0).getDate();
-    var rows = Math.ceil((offset + days) / 7);
+  function backToList(){
+    state.view='list'; state.taskId=null;
+    document.getElementById('detailView').classList.add('off');
+    document.getElementById('listView').classList.remove('off');
+    render();
+  }
 
-    for(var i = 0; i < rows * 7; i++){
-      var day = i - offset + 1;
-      var cell = document.createElement('div');
-      cell.className = 'cell';
-      if(day < 1 || day > days){
-        cell.classList.add('empty');
-        grid.appendChild(cell);
-        continue;
-      }
-      var date = new Date(m.getFullYear(), m.getMonth(), day);
-      var rec = state.records[key(date)];
-      if(rec === 'ok'){ cell.classList.add('ok'); }
-      else if(rec === 'pass'){ cell.classList.add('pass'); }
-      else if(date > TODAY){ cell.classList.add('future'); }
-      else if(!isRemindDay(date)){ cell.classList.add('rest'); }
-      else { cell.classList.add('blank'); }
+  function renderDetail(){
+    var t=task(state.taskId);
+    if(!t){ backToList(); return; }
+    var m=state.month;
 
-      if(sameDay(date, TODAY)) cell.classList.add('today');
-      cell.textContent = day;
+    document.getElementById('taskName').textContent=t.name;
+    document.getElementById('taskMeta').textContent =
+      t.time+' · '+(m.getMonth()+1)+' 月 '+(okCount(t,m))+' 次 OK';
+
+    var badge=document.getElementById('streakBadge');
+    badge.classList.toggle('off', !state.settings.showStreak);
+    badge.textContent='连续 '+streak(t)+' 天';
+
+    document.getElementById('monthLabel').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月';
+
+    grid.innerHTML='';
+    var first=new Date(m.getFullYear(),m.getMonth(),1);
+    var offset=(first.getDay()+6)%7;
+    var days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+    var rows=Math.ceil((offset+days)/7);
+
+    for(var i=0;i<rows*7;i++){
+      var day=i-offset+1;
+      var cell=document.createElement('div');
+      cell.className='cell';
+      if(day<1||day>days){ cell.classList.add('empty'); grid.appendChild(cell); continue; }
+
+      var date=new Date(m.getFullYear(),m.getMonth(),day);
+      var rec=t.records[key(date)];
+      if(rec==='ok') cell.classList.add('ok');
+      else if(rec==='pass') cell.classList.add('pass');
+      else if(date>TODAY) cell.classList.add('future');
+      else if(!isRemindDay(t,date)) cell.classList.add('rest');
+      else cell.classList.add('blank');
+
+      if(sameDay(date,TODAY)) cell.classList.add('today');
+      cell.textContent=day;
 
       if(rec){
-        var mark = document.createElement('span');
-        mark.className = 'mark';
-        mark.textContent = rec === 'ok' ? 'OK' : 'PASS';
+        var mark=document.createElement('span');
+        mark.className='mark'; mark.textContent=rec==='ok'?'OK':'PASS';
         cell.appendChild(mark);
       }
 
-      cell.dataset.date = key(date);
+      cell.dataset.date=key(date);
       cell.addEventListener('click', function(){
-        var parts = this.dataset.date.split('-');
-        selectedDate = new Date(+parts[0], +parts[1]-1, +parts[2]);
+        var p=this.dataset.date.split('-');
+        selectedDate=new Date(+p[0],+p[1]-1,+p[2]);
         openDaySheet(selectedDate);
       });
       grid.appendChild(cell);
     }
   }
 
-  var mask = document.getElementById('mask');
-  var daySheet = document.getElementById('daySheet');
-  var setSheet = document.getElementById('setSheet');
+  function render(){ if(state.view==='list') renderList(); else renderDetail(); renderAside(); }
+
+  /* ---------- 弹层 ---------- */
+  var mask=document.getElementById('mask');
+  var sheets=['daySheet','taskSetSheet','globalSheet','newSheet'].map(function(id){return document.getElementById(id);});
 
   function closeSheets(){
-    daySheet.classList.remove('show');
-    setSheet.classList.remove('show');
+    sheets.forEach(function(s){ s.classList.remove('show'); });
     mask.classList.remove('show');
   }
   function openSheet(el){
-    closeSheets();
-    mask.classList.add('show');
-    el.classList.add('show');
+    sheets.forEach(function(s){ s.classList.remove('show'); });
+    mask.classList.add('show'); el.classList.add('show');
   }
 
   function openDaySheet(date){
-    var rec = state.records[key(date)];
-    document.getElementById('dayTitle').textContent = (date.getMonth()+1) + ' 月 ' + date.getDate() + ' 日';
-    var isFuture = date > TODAY;
-    document.getElementById('dayHint').textContent = isFuture
-      ? '未来的日期不能提前打卡'
-      : (rec ? '当前：' + (rec === 'ok' ? 'OK' : 'PASS') : '这条提醒没有回应，留空');
-    document.getElementById('pickOk').disabled = isFuture;
-    document.getElementById('pickPass').disabled = isFuture;
-    document.getElementById('pickClear').disabled = isFuture || !rec;
-    openSheet(daySheet);
+    var t=task(state.taskId); if(!t) return;
+    var rec=t.records[key(date)];
+    document.getElementById('dayTitle').textContent=(date.getMonth()+1)+' 月 '+date.getDate()+' 日';
+    document.getElementById('dayHint').textContent =
+      date>TODAY ? '未来的日期不能提前打卡'
+      : (rec ? '当前：'+(rec==='ok'?'OK':'PASS')+'　·　'+t.name
+             : (isRemindDay(t,date) ? '这条提醒没有回应，留空　·　'+t.name : '今天本来不提醒，也可以补记　·　'+t.name));
+    var fut=date>TODAY;
+    document.getElementById('pickOk').disabled=fut;
+    document.getElementById('pickPass').disabled=fut;
+    document.getElementById('pickClear').disabled=fut||!rec;
+    openSheet(document.getElementById('daySheet'));
   }
 
   function pick(status){
-    if(!selectedDate) return;
-    if(status === null) delete state.records[key(selectedDate)];
-    else state.records[key(selectedDate)] = status;
-    closeSheets();
-    render();
+    var t=task(state.taskId); if(!t||!selectedDate) return;
+    if(status===null) delete t.records[key(selectedDate)];
+    else t.records[key(selectedDate)]=status;
+    closeSheets(); render();
   }
+  document.getElementById('pickOk').addEventListener('click',function(){pick('ok');});
+  document.getElementById('pickPass').addEventListener('click',function(){pick('pass');});
+  document.getElementById('pickClear').addEventListener('click',function(){pick(null);});
+  document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click',closeSheets); });
+  mask.addEventListener('click',closeSheets);
 
-  document.getElementById('pickOk').addEventListener('click', function(){ pick('ok'); });
-  document.getElementById('pickPass').addEventListener('click', function(){ pick('pass'); });
-  document.getElementById('pickClear').addEventListener('click', function(){ pick(null); });
-  document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', closeSheets); });
-  mask.addEventListener('click', closeSheets);
+  document.getElementById('backToList').addEventListener('click',backToList);
 
-  document.getElementById('openSettings').addEventListener('click', function(){ openSheet(setSheet); });
-
-  document.getElementById('prevMonth').addEventListener('click', function(){
-    state.month = new Date(state.month.getFullYear(), state.month.getMonth()-1, 1);
-    render();
+  document.getElementById('prevMonth').addEventListener('click',function(){
+    state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1); renderDetail();
   });
-  document.getElementById('nextMonth').addEventListener('click', function(){
-    state.month = new Date(state.month.getFullYear(), state.month.getMonth()+1, 1);
-    render();
+  document.getElementById('nextMonth').addEventListener('click',function(){
+    state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1); renderDetail();
   });
 
-  document.querySelectorAll('[data-toggle]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var k = this.dataset.toggle;
-      state.settings[k] = !state.settings[k];
-      this.classList.toggle('on', state.settings[k]);
-      updateRuleHint();
-      render();
+  /* ---------- 任务设置 ---------- */
+  function openTaskSet(){
+    var t=task(state.taskId); if(!t) return;
+    document.getElementById('tsTitle').textContent=t.name;
+    document.getElementById('tsBody').innerHTML =
+        '<div class="field"><label>提醒时间</label><input type="time" id="tsTime" value="'+t.time+'"></div>'
+      + '<div class="row"><div><div class="row-label">排除节假日</div><div class="row-sub">关闭后每天都提醒</div></div>'
+      +   '<button class="toggle'+(t.exclude?' on':'')+'" data-ts="exclude"><span></span></button></div>'
+      + '<div class="row"><div><div class="row-label">跳过周末</div><div class="row-sub">周六、周日不提醒</div></div>'
+      +   '<button class="toggle'+(t.skipWeekend?' on':'')+'" data-ts="skipWeekend"'+(t.exclude?'':' disabled')+'><span></span></button></div>'
+      + '<div class="row"><div><div class="row-label">跳过法定节假日</div><div class="row-sub">调休上班日仍然提醒</div></div>'
+      +   '<button class="toggle'+(t.skipHoliday?' on':'')+'" data-ts="skipHoliday"'+(t.exclude?'':' disabled')+'><span></span></button></div>';
+
+    document.getElementById('tsHint').textContent=ruleHint(t);
+    document.getElementById('tsTime').addEventListener('change',function(){
+      t.time=this.value||'21:00'; render();
     });
-  });
-
-  function updateRuleHint(){
-    var s = state.settings;
-    var hint = '';
-    if(!s.exclude){
-      hint = '当前：每天都提醒';
-    } else {
-      var parts = [];
-      if(s.skipWeekend) parts.push('周末');
-      if(s.skipHoliday) parts.push('法定节假日');
-      hint = parts.length ? '当前：' + parts.join('、') + '不提醒，调休上班日正常提醒'
-                         : '当前：每天都提醒（未排除任何日期）';
-    }
-    document.getElementById('ruleHint').textContent = hint;
+    document.getElementById('tsBody').querySelectorAll('[data-ts]').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        if(this.disabled) return;
+        var k=this.dataset.ts;
+        t[k]=!t[k];
+        if(k==='exclude'){ t.skipWeekend=t.exclude; t.skipHoliday=t.exclude; }
+        openTaskSet(); render();
+      });
+    });
+    openSheet(document.getElementById('taskSetSheet'));
   }
 
-  var notif = document.getElementById('notif');
-  document.getElementById('simulate').addEventListener('click', function(){
+  function ruleHint(t){
+    if(!t.exclude) return '当前：每天都提醒';
+    var p=[];
+    if(t.skipWeekend) p.push('周末');
+    if(t.skipHoliday) p.push('法定节假日');
+    return p.length ? '当前：'+p.join('、')+'不提醒，调休上班日正常提醒'
+                    : '当前：每天都提醒（未排除任何日期）';
+  }
+
+  document.getElementById('openTaskSet').addEventListener('click',openTaskSet);
+
+  document.getElementById('tsDelete').addEventListener('click',function(){
+    var t=task(state.taskId); if(!t) return;
+    if(!confirm('删除「'+t.name+'」以及它的全部记录？')) return;
+    state.tasks=state.tasks.filter(function(x){return x.id!==t.id;});
+    if(state.settings.autoOpen===t.id) state.settings.autoOpen='';
+    closeSheets(); backToList();
+  });
+
+  /* ---------- 全局设置 ---------- */
+  function renderAutoOpenChips(){
+    var box=document.getElementById('autoOpenChips');
+    var html='<button class="chip'+(!state.settings.autoOpen?' on':'')+'" data-open="">任务列表</button>';
+    state.tasks.forEach(function(t){
+      html+='<button class="chip'+(state.settings.autoOpen===t.id?' on':'')+'" data-open="'+t.id+'">'+esc(t.name)+'</button>';
+    });
+    box.innerHTML=html;
+  }
+
+  document.getElementById('openGlobal').addEventListener('click',function(){
+    renderAutoOpenChips();
+    document.getElementById('toggleStreak').classList.toggle('on',state.settings.showStreak);
+    openSheet(document.getElementById('globalSheet'));
+  });
+
+  document.getElementById('autoOpenChips').addEventListener('click',function(e){
+    var c=e.target.closest('[data-open]'); if(!c) return;
+    state.settings.autoOpen=c.dataset.open;
+    renderAutoOpenChips(); renderList();
+  });
+
+  document.getElementById('toggleStreak').addEventListener('click',function(){
+    state.settings.showStreak=!state.settings.showStreak;
+    this.classList.toggle('on',state.settings.showStreak);
+    renderList();
+  });
+
+  /* ---------- 新建 ---------- */
+  document.getElementById('addTask').addEventListener('click',function(){
+    document.getElementById('newName').value='';
+    document.getElementById('newTime').value='21:00';
+    openSheet(document.getElementById('newSheet'));
+  });
+
+  document.getElementById('newCreate').addEventListener('click',function(){
+    var name=document.getElementById('newName').value.trim();
+    if(!name) return;
+    state.tasks.push({
+      id:'t'+Date.now(), name:name, time:document.getElementById('newTime').value||'21:00',
+      exclude:true, skipWeekend:true, skipHoliday:true, records:{}
+    });
+    closeSheets(); renderList();
+  });
+
+  /* ---------- 通知 ---------- */
+  var notif=document.getElementById('notif');
+  var notifTaskId=null;
+
+  function renderNotifChips(){
+    var box=document.getElementById('notifChips');
+    if(!state.tasks.length){ box.innerHTML='<span style="font-size:11.5px">先建一个任务</span>'; return; }
+    if(!notifTaskId || !task(notifTaskId)) notifTaskId=state.tasks[0].id;
+    box.innerHTML=state.tasks.map(function(t){
+      return '<button class="chip'+(notifTaskId===t.id?' on':'')+'" data-nt="'+t.id+'">'+esc(t.name)+'</button>';
+    }).join('');
+  }
+
+  document.getElementById('notifChips').addEventListener('click',function(e){
+    var c=e.target.closest('[data-nt]'); if(!c) return;
+    notifTaskId=c.dataset.nt; renderNotifChips();
+  });
+
+  document.getElementById('simulate').addEventListener('click',function(){
+    var t=task(notifTaskId); if(!t) return;
     closeSheets();
-    document.getElementById('notifText').textContent =
-      (TODAY.getMonth()+1) + ' 月 ' + TODAY.getDate() + ' 日 · 今天怎么样？';
+    document.getElementById('notifApp').textContent='one-tap · '+t.time;
+    document.getElementById('notifTitle').textContent=t.name;
+    document.getElementById('notifText').textContent=fmtDate(TODAY)+' · 今天怎么样？';
     notif.classList.add('show');
   });
 
   notif.querySelectorAll('[data-pick]').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      state.records[key(TODAY)] = this.dataset.pick;
+    btn.addEventListener('click',function(){
+      var t=task(notifTaskId); if(!t) return;
+      t.records[key(TODAY)]=this.dataset.pick;
       notif.classList.remove('show');
       render();
     });
   });
 
+  document.getElementById('coldStart').addEventListener('click',function(){
+    notif.classList.remove('show');
+    closeSheets();
+    var a=state.settings.autoOpen;
+    if(a && task(a)) openTask(a);
+    else backToList();
+  });
+
+  function renderAside(){ renderNotifChips(); }
+
+  /* ---------- 启动 ---------- */
   seed();
-  render();
+  state.settings.autoOpen='';   // 冷启动演示用；默认进列表
+  renderList();
+  renderAside();
 })();
 </script>
 </body>
