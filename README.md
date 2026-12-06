@@ -9,10 +9,17 @@
 
 **完全离线**：不声明 `INTERNET` 权限，数据只存在本机。
 
+## 下载安装（debug 内测包）
+
+**[⬇ onetap-debug.apk](https://github.com/Adonhb/onetap/releases/download/v0.1.0-debug/onetap-debug.apk)** · 9.2 MB · 无需登录，手机浏览器直接点开下载
+
+装完第一次打开若被拦截，按系统提示允许「安装未知应用」即可。debug 签名，仅供自用，不要上架。
+版本页：<https://github.com/Adonhb/onetap/releases>
+
 ## 现在是什么状态
 
 - **原型**：v6（多任务 + 独立统计 + 奶油/黑灰双主题），可直接点开 `prototype/index.html`
-- **原生代码**：v0.1 骨架（单任务结构，未编译验证），需按 PRD v1.2 改造
+- **原生代码**：v0.1 已跑通编译（CI run 47638894719），多任务结构按 PRD v1.2 落地，待真机验收
 
 已完成：
 
