@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf6ec">
-<title>one-tap 交互原型 v4 · 奶油风</title>
+<title>one-tap 交互原型 v5 · 奶油浅色 / 黑灰深色</title>
 <style>
   :root{
     --ease:cubic-bezier(.22,.9,.3,1);
@@ -16,27 +16,31 @@
     --card:#ffffff;
     --ink:#3a342c;
     --ink2:#8a8073;
-    --ink3:#b3a897;
+    --ink3:#a89c8b;
     --hair:#f0e7d8;
     --fill:#f6efe2;
-    --ok:#5f8a6e;      --ok-tint:#e9f2ea;  --ok-ink:#47705a;  --on-ok:#fcf9f2;
+    --ok:#5f8a6e;      --ok-tint:#e9f2ea;  --ok-ink:#46705a;  --on-ok:#fcf9f2;
     --pass:#be7263;    --pass-tint:#f9e8e2; --pass-ink:#9d5747; --on-pass:#fff8f4;
     --shadow:0 10px 28px -16px rgba(163,140,105,.45), 0 1px 2px rgba(163,140,105,.08);
     --ring:rgba(58,52,44,.55);
+    --seg:#f1e7d6;
   }
+  /* 深色 = 黑灰（借 shadcn neutral token：page / bg / card / border / muted 五层）
+     不用暖褐，也不用冷蓝，纯中性灰；绿与陶土只降亮度不提饱和。 */
   html[data-theme="dark"]{
-    --page:#0b0906;
-    --bg:#17130f;
-    --card:#211b16;
-    --ink:#f2eadc;
-    --ink2:#a2937f;
-    --ink3:#8a7a68;
-    --hair:#332a21;
-    --fill:#2a231c;
-    --ok:#7fb18c;      --ok-tint:rgba(127,177,140,.14); --ok-ink:#8fbf9b; --on-ok:#101a13;
-    --pass:#d2937f;    --pass-tint:rgba(210,147,127,.14); --pass-ink:#e2a996; --on-pass:#1a100d;
-    --shadow:0 10px 28px -16px rgba(0,0,0,.55), 0 1px 2px rgba(0,0,0,.2);
-    --ring:rgba(242,234,220,.5);
+    --page:#08080a;
+    --bg:#0e0e10;
+    --card:#17171a;
+    --ink:#ededef;
+    --ink2:#a1a1aa;
+    --ink3:#82828c;
+    --hair:#252529;
+    --fill:#1e1e22;
+    --seg:#141416;
+    --ok:#6ea87f;      --ok-tint:rgba(110,168,127,.16); --ok-ink:#93c7a0; --on-ok:#0b1310;
+    --pass:#c28176;    --pass-tint:rgba(194,129,118,.16); --pass-ink:#dba396; --on-pass:#140f0e;
+    --shadow:0 10px 28px -16px rgba(0,0,0,.9), 0 1px 2px rgba(0,0,0,.55);
+    --ring:rgba(237,237,239,.5);
   }
 
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -52,10 +56,11 @@
   .phone{
     position:relative;width:376px;height:744px;background:var(--bg);
     border-radius:42px;border:1px solid var(--hair);
-    box-shadow:0 30px 70px -34px rgba(140,118,86,.5);
+    box-shadow:0 30px 70px -34px rgba(120,100,72,.45);
     overflow:hidden;flex:0 0 auto;transition:background .2s,border-color .2s;
   }
   .screen{position:absolute;inset:0;padding:24px 20px 18px;display:flex;flex-direction:column}
+  .screen.hasTab{padding-bottom:70px}
   .off{display:none!important}
 
   .statusbar{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);letter-spacing:.02em;margin:2px 4px 22px}
@@ -90,7 +95,7 @@
   .dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto}
   .tag.rest .dot,.tag.none .dot{background:transparent;border:1px solid currentColor}
   .rl2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:9px}
-  .rmeta{font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+  .rmeta{font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .bars{display:flex;gap:4px;width:96px;flex:0 0 auto}
   .bars i{flex:1;height:5px;border-radius:3px;background:var(--fill)}
   .bars i.ok{background:var(--ok)}
@@ -104,6 +109,47 @@
   }
   .addrow:active{color:var(--ink2)}
   .empty{color:var(--ink2);font-size:12.5px;line-height:2;padding:48px 8px;text-align:center}
+
+  /* ---------- 底部 tab ---------- */
+  .tabbar{
+    position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;
+    background:var(--card);border-top:1px solid var(--hair);z-index:40;
+  }
+  .tabbar button{
+    flex:1;border:0;background:transparent;font-family:inherit;font-size:11.5px;
+    color:var(--ink3);cursor:pointer;padding:0;letter-spacing:.02em;transition:color .15s
+  }
+  .tabbar button.on{color:var(--ink);font-weight:600}
+
+  /* ---------- 分段器 ---------- */
+  .seg{display:flex;gap:2px;background:var(--seg);border-radius:999px;padding:3px;margin-top:16px}
+  .seg button{
+    flex:1;border:0;background:transparent;border-radius:999px;padding:8px 0;
+    font-family:inherit;font-size:12px;color:var(--ink2);cursor:pointer;transition:all .16s
+  }
+  .seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+
+  /* ---------- 统计 ---------- */
+  .scard{background:var(--card);border-radius:20px;padding:18px 18px 15px;box-shadow:var(--shadow);margin-top:12px}
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+  .scol .n{font-size:29px;font-weight:600;letter-spacing:-.035em;line-height:1;font-variant-numeric:tabular-nums}
+  .scol .l{font-size:10px;color:var(--ink3);margin-top:6px;letter-spacing:.06em}
+  .scol.ok .n{color:var(--ok-ink)}
+  .scol.pass .n{color:var(--pass-ink)}
+  .scol.blank .n{color:var(--ink3)}
+  .dbar{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;background:var(--fill);margin-top:17px}
+  .dbar i{flex-grow:0;flex-basis:0;height:100%}
+  .dbar .b-ok{background:var(--ok)} .dbar .b-pass{background:var(--pass)} .dbar .b-blank{background:var(--ink3);opacity:.42}
+  .snote{font-size:10.5px;color:var(--ink3);margin-top:12px;letter-spacing:.01em;line-height:1.6;font-variant-numeric:tabular-nums}
+
+  .sec2{font-size:10px;letter-spacing:.12em;color:var(--ink3);margin:22px 4px 9px;font-weight:500}
+  .srow{display:flex;flex-direction:column;gap:9px;background:var(--card);border-radius:16px;padding:13px 15px;box-shadow:var(--shadow);margin-bottom:9px}
+  .srow .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .srow .nm{font-size:13.5px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow .cnt{font-size:10.5px;color:var(--ink2);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .srow .cnt b{font-weight:600}
+  .srow .dbar{margin-top:0;height:5px}
+  .srow .skipped{font-size:11px;color:var(--ink3)}
 
   /* ---------- 日历卡 ---------- */
   .navrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding:0 2px}
@@ -137,15 +183,17 @@
   .cell.wait{background:var(--fill);color:var(--ink)}
   .cell.rest{color:var(--ink3)}
   .cell.futurec{color:var(--ink3);opacity:.6}
+  /* 任务尚未创建：极淡、不可点、无填充 */
+  .cell.pre{color:var(--ink3);opacity:.28;cursor:default;pointer-events:none}
   .cell.today{box-shadow:0 0 0 1.5px var(--ring)}
   .cell .mk{position:absolute;bottom:3px;font-size:7px;font-weight:500;letter-spacing:.06em;opacity:.65}
   .cell.ok .mk,.cell.pass .mk{color:currentColor}
 
   .statline{font-size:11.5px;color:var(--ink2);margin:12px 4px 0;font-variant-numeric:tabular-nums}
-  .legend{display:flex;align-items:center;gap:13px;margin-top:16px;padding:0 4px;font-size:10px;color:var(--ink3);letter-spacing:.02em}
+  .legend{display:flex;align-items:center;gap:11px;margin-top:16px;padding:0 4px;font-size:10px;color:var(--ink3);letter-spacing:.02em;flex-wrap:wrap}
   .legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(120,96,66,.16)}
   .sw-ok{background:var(--ok)} .sw-pass{background:var(--pass)}
-  .sw-wait{background:var(--fill)} .sw-rest{background:var(--hair)}
+  .sw-wait{background:var(--fill)} .sw-rest{background:var(--hair)} .sw-pre{background:transparent;box-shadow:inset 0 0 0 1px var(--hair)!important}
 
   /* ---------- 通知 ---------- */
   .notif{
@@ -165,7 +213,7 @@
   .act.ok{background:var(--ok-tint);color:var(--ok-ink)}
   .act.pass{background:var(--pass-tint);color:var(--pass-ink)}
 
-  .mask{position:absolute;inset:0;background:rgba(60,48,32,.24);opacity:0;pointer-events:none;transition:opacity .22s;z-index:70}
+  .mask{position:absolute;inset:0;background:rgba(30,24,18,.28);opacity:0;pointer-events:none;transition:opacity .22s;z-index:70}
   .mask.show{opacity:1;pointer-events:auto}
 
   /* ---------- 弹层 ---------- */
@@ -232,6 +280,9 @@
   .btn.ghost{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
   .tolist{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;font-size:11px;color:var(--ink2);margin-bottom:6px}
   .tolist i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:1px;background:var(--sw)}
+  .toks{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:10.5px;font-family:ui-monospace,Menlo,monospace;margin-bottom:8px}
+  .toks b{font-weight:500;color:var(--ink);letter-spacing:.02em}
+  .toks span{color:var(--ink3)}
   .foot{font-size:10.5px;color:var(--ink3);border-top:1px solid var(--hair);padding-top:12px;line-height:1.7}
 
   @media (max-width:760px){
@@ -239,16 +290,31 @@
     .stage{gap:0;max-width:100%;display:block}
     .phone{width:100vw;height:100vh;border:0;border-radius:0;box-shadow:none}
     .screen{padding:20px 16px 14px}
+    .screen.hasTab{padding-bottom:66px}
     .sheet{border-radius:26px 26px 0 0}
     .aside{display:block;width:100%;padding:24px 20px 44px}
   }
 </style>
+<script>
+/* 支持 ?theme=dark 直接进深色（手机浏览器可用）；?snap=1 关掉过渡，供截图/审阅用 */
+(function(){
+  var q=location.search;
+  var m=/[?&]theme=(dark|light)/.exec(q);
+  if(m) document.documentElement.setAttribute('data-theme',m[1]);
+  if(/[?&]snap=1/.test(q)){
+    var s=document.createElement('style');
+    s.textContent='*{transition:none!important}';
+    document.head.appendChild(s);
+  }
+})();
+</script>
 </head>
 <body>
 <div class="stage">
   <div class="phone">
 
-    <div class="screen" id="listView">
+    <!-- ========== 任务列表 ========== -->
+    <div class="screen hasTab" id="listView">
       <div class="statusbar"><span>one-tap</span><span id="clock">20:41</span></div>
       <div class="head">
         <div>
@@ -261,6 +327,26 @@
       <button class="addrow" id="addTask"><span>＋</span>新建任务</button>
     </div>
 
+    <!-- ========== 统计 ========== -->
+    <div class="screen hasTab off" id="statsView">
+      <div class="statusbar"><span>one-tap</span><span>统计</span></div>
+      <div class="head">
+        <div>
+          <p class="display" id="statsTitle">统计</p>
+          <p class="meta" id="statsMeta"></p>
+        </div>
+      </div>
+
+      <div class="seg" id="seg">
+        <button data-scope="month" class="on">本月</button>
+        <button data-scope="year">本年</button>
+        <button data-scope="all">全部</button>
+      </div>
+
+      <div class="rows" id="statsRows" style="margin-top:0;padding-top:0"></div>
+    </div>
+
+    <!-- ========== 任务详情 ========== -->
     <div class="screen off" id="detailView">
       <div class="navrow">
         <button class="back" id="backToList">‹ 任务</button>
@@ -269,7 +355,7 @@
       <div class="head" style="padding-left:4px">
         <div>
           <p class="title" id="taskName">跑步 30 分钟</p>
-          <p class="meta" id="taskMeta">21:00 · 本月 5 次 OK</p>
+          <p class="meta" id="taskMeta">21:00</p>
         </div>
       </div>
 
@@ -290,7 +376,14 @@
         <span><i class="sw-pass"></i>PASS</span>
         <span><i class="sw-wait"></i>未打卡</span>
         <span><i class="sw-rest"></i>不提醒</span>
+        <span><i class="sw-pre"></i>未创建</span>
       </div>
+    </div>
+
+    <!-- ========== 底部 tab ========== -->
+    <div class="tabbar" id="tabbar">
+      <button data-tab="list" class="on">任务</button>
+      <button data-tab="stats">统计</button>
     </div>
 
     <div class="notif" id="notif">
@@ -346,7 +439,7 @@
     <div class="sheet" id="newSheet">
       <div class="grab"></div>
       <h3>新建任务</h3>
-      <p class="hint">先给个名字和时间，其余规则建完再调。</p>
+      <p class="hint">先给个名字和时间，其余规则建完再调。任务从今天开始计算，之前的日期会标成「未创建」。</p>
       <div class="field" style="border-top:0">
         <label>任务名</label>
         <input type="text" id="newName" placeholder="跑步 30 分钟" maxlength="20">
@@ -362,22 +455,40 @@
   </div>
 
   <aside class="aside">
-    <h1>one-tap · 奶油风 v4</h1>
-    <p>奶油白底 + 白卡片 + 大圆角 + 暖色阴影。绿色降为灰绿、红色降为陶土色，饱和度一起压下来，但「绿=OK、红=PASS」没有丢。</p>
+    <h1>one-tap · v5</h1>
+    <p>浅色奶油，深色黑灰。两套主题各自独立成一组 token，不是把浅色调暗得来的。</p>
 
-    <button class="btn ghost" id="themeBtn">切换深色（深咖）</button>
+    <button class="btn ghost" id="themeBtn">切换深色（黑灰）</button>
 
     <p class="sec">模拟通知栏</p>
     <div class="chips" id="notifChips"></div>
     <button class="btn" id="simulate" style="margin-top:9px">发送提醒通知</button>
     <button class="btn ghost" id="coldStart">模拟冷启动（重开 App）</button>
 
-    <p class="sec">奶油风的四条规矩</p>
+    <p class="sec">统计口径（已定）</p>
+    <ul>
+      <li><strong>只给次数，不给百分比。</strong>主卡三个数：OK / PASS / 未打卡</li>
+      <li>未打卡 = 提醒日里没有记录的天数（不含不提醒日、不含未到的今天、不含创建当天）</li>
+      <li>年视图也只给汇总数，不做逐月趋势、不做热力图</li>
+      <li>创建前的日子淡化，年统计标注真实区间，避免把 26 天读成全年</li>
+    </ul>
+
+    <p class="sec">深色 = 黑灰 · token</p>
+    <div class="toks">
+      <b>--page</b><span id="t-page"></span>
+      <b>--bg</b><span id="t-bg"></span>
+      <b>--card</b><span id="t-card"></span>
+      <b>--hair</b><span id="t-hair"></span>
+      <b>--ink3</b><span id="t-ink3"></span>
+    </div>
+    <p style="font-size:10.5px">色阶按 shadcn/ui 的 neutral 分层：页面最深、底一档、卡再一档、描边最浅一档。纯中性灰，不带暖也不带蓝，绿和陶土才不会被衬得发脏。</p>
+
+    <p class="sec">浅色的四条规矩</p>
     <ul>
       <li>底面永远比卡片深一档：页面 #F2EBDB，手机内 #FBF6EC，卡片纯白</li>
       <li>圆角只用三档：<strong>18 / 20 / 999</strong>，不出现直角</li>
-      <li>阴影是暖褐色、低透明度、大扩散——不是黑色</li>
-      <li>灰绿只给 OK，陶土只给 PASS，别处一律奶油色</li>
+      <li>阴影是暖褐色、低透明度、大扩散；深色下换成纯黑</li>
+      <li>灰绿只给 OK，陶土只给 PASS，别处一律中性色</li>
     </ul>
 
     <p class="sec">状态色</p>
@@ -396,13 +507,23 @@
 (function(){
   function key(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function sameDay(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+  function parse(k){ var p=k.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
   function fmtDate(d){ return (d.getMonth()+1)+' 月 '+d.getDate()+' 日 · 周'+'日一二三四五六'[d.getDay()]; }
+  function fmtShort(d){ return (d.getMonth()+1)+'/'+String(d.getDate()).padStart(2,'0'); }
+  /* 跨年必须带年份，否则「9/01 – 12/06」看不出是两年 */
+  function fmtRange(a,b){
+    var sa=fmtShort(a), sb=fmtShort(b);
+    if(a.getFullYear()===b.getFullYear()) return sa+' – '+sb;
+    function ymd(d){ return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'); }
+    return ymd(a)+' – '+ymd(b);
+  }
   function isWeekend(d){ var w=d.getDay(); return w===0||w===6; }
-  var TODAY=(function(){ var d=new Date(); return new Date(d.getFullYear(),d.getMonth(),d.getDate()); })();
+  var NOW=new Date();
+  var TODAY=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
 
   var state={
     tasks:[], settings:{ autoOpen:'', showStreak:true },
-    view:'list', taskId:null,
+    view:'list', taskId:null, scope:'month',
     month:new Date(TODAY.getFullYear(),TODAY.getMonth(),1)
   };
   function task(id){ for(var i=0;i<state.tasks.length;i++) if(state.tasks[i].id===id) return state.tasks[i]; return null; }
@@ -412,9 +533,15 @@
     if(isWeekend(d)) return !t.skipWeekend;
     return true;
   }
+  /* 今天还没到提醒时刻 → 不算「未打卡」，也不打断连续 */
+  function timeNotReached(t){
+    var p=t.time.split(':');
+    return (NOW.getHours()*60+NOW.getMinutes()) < (+p[0]*60+ +p[1]);
+  }
   function streak(t){
     var n=0,d=new Date(TODAY),g=0;
-    while(g++<500){
+    while(g++<600){
+      if(key(d)<t.createdAt) return n;
       var r=t.records[key(d)];
       if(r==='ok') n++;
       else if(r==='pass') return n;
@@ -423,38 +550,77 @@
     }
     return n;
   }
-  function okCount(t,m){
-    var n=0;
-    for(var k in t.records){
-      if(t.records[k]!=='ok') continue;
-      var p=k.split('-');
-      if(+p[0]===m.getFullYear()&&+p[1]===m.getMonth()+1) n++;
+
+  /* 统计核心：只算次数。分母口径 = 提醒日，不含创建当天、不含未到的今天 */
+  function statRange(t,from,to){
+    var created=parse(t.createdAt);
+    var s=new Date(from>created?from:created);
+    if(s>to) return null;
+    var ok=0,pass=0,blank=0,d=new Date(s),g=0;
+    while(d<=to&&g++<1200){
+      var k=key(d),rec=t.records[k];
+      if(rec==='ok') ok++;
+      else if(rec==='pass') pass++;
+      else if(k>t.createdAt && isRemindDay(t,d) && !(sameDay(d,TODAY)&&timeNotReached(t))) blank++;
+      d.setDate(d.getDate()+1);
     }
-    return n;
+    return {ok:ok,pass:pass,blank:blank,days:ok+pass+blank,from:s,to:to,task:t.id,longest:longestOK(t,s,to)};
   }
-  function passCount(t,m){
-    var n=0;
-    for(var k in t.records){
-      if(t.records[k]!=='pass') continue;
-      var p=k.split('-');
-      if(+p[0]===m.getFullYear()&&+p[1]===m.getMonth()+1) n++;
+  function longestOK(t,from,to){
+    var best=0,cur=0,d=new Date(from),g=0;
+    while(d<=to&&g++<1200){
+      var k=key(d),rec=t.records[k];
+      if(rec==='ok'){ cur++; if(cur>best) best=cur; }
+      else if(rec==='pass') cur=0;
+      else if(k>t.createdAt && isRemindDay(t,d) && !(sameDay(d,TODAY)&&timeNotReached(t))) cur=0;
+      d.setDate(d.getDate()+1);
     }
-    return n;
+    return best;
+  }
+  function scopeRange(scope){
+    if(scope==='month') return {from:new Date(TODAY.getFullYear(),TODAY.getMonth(),1), to:new Date(TODAY), name:'本月'};
+    if(scope==='year')  return {from:new Date(TODAY.getFullYear(),0,1), to:new Date(TODAY), name:'本年'};
+    return {from:new Date(2000,0,1), to:new Date(TODAY), name:'全部'};
+  }
+  function aggregate(scope){
+    var r=scopeRange(scope), sum={ok:0,pass:0,blank:0,days:0,longest:0,from:null,to:r.to,rows:[]};
+    state.tasks.forEach(function(t){
+      var s=statRange(t,r.from,r.to);
+      if(!s){ sum.rows.push({task:t,stat:null}); return; }
+      sum.ok+=s.ok; sum.pass+=s.pass; sum.blank+=s.blank; sum.days+=s.days;
+      if(s.longest>sum.longest) sum.longest=s.longest;
+      if(!sum.from||s.from<sum.from) sum.from=s.from;
+      sum.rows.push({task:t,stat:s});
+    });
+    if(!sum.from) sum.from=r.to;
+    return sum;
   }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function bar(ok,pass,blank){
+    var tot=ok+pass+blank;
+    if(!tot) return '<div class="dbar"><i class="b-blank" style="flex-grow:0"></i></div>';
+    return '<div class="dbar">'
+      + '<i class="b-ok" style="flex-grow:'+ok+'"></i>'
+      + '<i class="b-pass" style="flex-grow:'+pass+'"></i>'
+      + '<i class="b-blank" style="flex-grow:'+blank+'"></i></div>';
+  }
 
   function seed(){
     state.tasks=[
-      {id:'run', name:'跑步 30 分钟', time:'21:00', exclude:true,  skipWeekend:true,  skipHoliday:true,  records:{}},
-      {id:'read',name:'读书 20 页',   time:'22:30', exclude:false, skipWeekend:false, skipHoliday:false, records:{}},
-      {id:'med', name:'冥想 10 分钟', time:'07:30', exclude:true,  skipWeekend:false, skipHoliday:true,  records:{}}
+      {id:'run', name:'跑步 30 分钟', time:'21:00', createdAt:'2026-11-10', exclude:true,  skipWeekend:true,  skipHoliday:true,  records:{}},
+      {id:'read',name:'读书 20 页',   time:'22:30', createdAt:'2026-12-06', exclude:false, skipWeekend:false, skipHoliday:false, records:{}},
+      {id:'med', name:'冥想 10 分钟', time:'07:30', createdAt:'2025-09-01', exclude:true,  skipWeekend:false, skipHoliday:true,  records:{}}
     ];
     state.tasks.forEach(function(t,ti){
-      for(var back=26;back>=1;back--){
-        var d=new Date(TODAY); d.setDate(d.getDate()-back);
-        if(!isRemindDay(t,d)) continue;
-        var h=(d.getDate()*7+ti*13+d.getMonth()*3)%11;
-        t.records[key(d)] = (h===0||h===5)?'pass':'ok';
+      var d=parse(t.createdAt),g=0;
+      while(d<TODAY&&g++<900){
+        if(isRemindDay(t,d)){
+          var h=(d.getDate()*7+ti*13+d.getMonth()*5+(d.getFullYear()%7)*3)%17;
+          if(h===0||h===6) t.records[key(d)]='pass';
+          else if(h===3||h===13) { /* 留空：不写记录，模拟没回应 */ }
+          else t.records[key(d)]='ok';
+        }
+        d.setDate(d.getDate()+1);
       }
     });
     task('med').records[key(TODAY)]='ok';
@@ -466,6 +632,7 @@
     var r=t.records[key(TODAY)];
     if(r==='ok') return {c:'ok',s:'OK'};
     if(r==='pass') return {c:'pass',s:'PASS'};
+    if(t.createdAt===key(TODAY)&&timeNotReached(t)) return {c:'none',s:'待提醒'};
     if(!isRemindDay(t,TODAY)) return {c:'rest',s:'不提醒'};
     return {c:'none',s:'未打卡'};
   }
@@ -478,10 +645,11 @@
     }
     var html='';
     state.tasks.forEach(function(t){
-      var st=stateOf(t), meta=[t.time];
-      if(state.settings.showStreak) meta.push('连续 '+streak(t)+' 天');
+      var st=stateOf(t), meta=[t.time], isNew=(t.createdAt===key(TODAY));
+      if(isNew) meta.push('今天开始');
+      else if(state.settings.showStreak) meta.push('连续 '+streak(t)+' 天');
       var bars='';
-      for(var i=6;i>=0;i--){
+      for(var i=6;i>=0&&!isNew;i--){
         var d=new Date(TODAY); d.setDate(d.getDate()-i);
         var r=t.records[key(d)], cls='';
         if(r==='ok') cls='ok'; else if(r==='pass') cls='pass';
@@ -503,6 +671,50 @@
     openTask(row.dataset.id);
   });
 
+  /* ---------- 统计页 ---------- */
+  var statsRowsEl=document.getElementById('statsRows');
+  function renderStats(){
+    var scope=state.scope, sum=aggregate(scope);
+    document.getElementById('statsMeta').textContent=state.tasks.length+' 个任务';
+    var html='<div class="scard">'
+      + '<div class="sgrid">'
+      +   '<div class="scol ok"><div class="n">'+sum.ok+'</div><div class="l">OK</div></div>'
+      +   '<div class="scol pass"><div class="n">'+sum.pass+'</div><div class="l">PASS</div></div>'
+      +   '<div class="scol blank"><div class="n">'+sum.blank+'</div><div class="l">未打卡</div></div>'
+      + '</div>'
+      + bar(sum.ok,sum.pass,sum.blank)
+      + '<div class="snote">'+fmtRange(sum.from,sum.to)+' · 提醒日 '+sum.days+' 天'+(sum.longest?' · 最长连续 '+sum.longest+' 天':'')+'</div>'
+      + '</div>'
+      + '<p class="sec2">按任务</p>';
+
+    sum.rows.forEach(function(x){
+      if(!x.stat){
+        html+='<div class="srow"><div class="top"><span class="nm">'+esc(x.task.name)+'</span>'
+          + '<span class="skipped">该范围内尚未创建</span></div></div>';
+        return;
+      }
+      var s=x.stat;
+      if(s.days===0){
+        html+='<div class="srow"><div class="top"><span class="nm">'+esc(x.task.name)+'</span>'
+          + '<span class="skipped">'+fmtShort(parse(x.task.createdAt))+' 创建 · 暂无记录</span></div></div>';
+        return;
+      }
+      html+='<div class="srow">'
+        + '<div class="top"><span class="nm">'+esc(x.task.name)+'</span>'
+        +   '<span class="cnt"><b>'+s.ok+'</b> OK · '+s.pass+' PASS · '+s.blank+' 未打卡</span></div>'
+        + bar(s.ok,s.pass,s.blank)
+        + '</div>';
+    });
+    statsRowsEl.innerHTML=html;
+  }
+
+  document.getElementById('seg').addEventListener('click',function(e){
+    var b=e.target.closest('[data-scope]'); if(!b) return;
+    state.scope=b.dataset.scope;
+    this.querySelectorAll('[data-scope]').forEach(function(x){ x.classList.toggle('on',x===b); });
+    renderStats();
+  });
+
   var weekhead=document.getElementById('weekhead');
   ['一','二','三','四','五','六','日'].forEach(function(d){
     var s=document.createElement('span'); s.textContent=d; weekhead.appendChild(s);
@@ -511,28 +723,53 @@
   var grid=document.getElementById('grid');
   var selectedDate=null;
 
+  function showView(v){
+    state.view=v;
+    document.getElementById('listView').classList.toggle('off',v!=='list');
+    document.getElementById('statsView').classList.toggle('off',v!=='stats');
+    document.getElementById('detailView').classList.toggle('off',v!=='detail');
+    document.getElementById('tabbar').classList.toggle('off',v==='detail');
+    document.querySelectorAll('#tabbar [data-tab]').forEach(function(b){
+      b.classList.toggle('on', b.dataset.tab===(v==='detail'?'list':v));
+    });
+  }
   function openTask(id){
     if(!task(id)) return;
-    state.view='detail'; state.taskId=id;
+    state.taskId=id;
     state.month=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
-    document.getElementById('listView').classList.add('off');
-    document.getElementById('detailView').classList.remove('off');
+    showView('detail');
     render();
   }
   function backToList(){
-    state.view='list'; state.taskId=null;
-    document.getElementById('detailView').classList.add('off');
-    document.getElementById('listView').classList.remove('off');
+    state.taskId=null;
+    showView('list');
     render();
   }
+  document.getElementById('tabbar').addEventListener('click',function(e){
+    var b=e.target.closest('[data-tab]'); if(!b) return;
+    state.taskId=null;
+    showView(b.dataset.tab);
+    render();
+  });
 
   function renderDetail(){
     var t=task(state.taskId); if(!t){ backToList(); return; }
     var m=state.month;
+    var created=parse(t.createdAt);
+    var mStart=new Date(m.getFullYear(),m.getMonth(),1);
+    var mEnd=new Date(m.getFullYear(),m.getMonth()+1,0);
+    var meta=t.time+' · 自 '+fmtShort(created);
+    if(state.settings.showStreak) meta+=' · 连续 '+streak(t)+' 天';
     document.getElementById('taskName').textContent=t.name;
-    document.getElementById('taskMeta').textContent=t.time+(state.settings.showStreak?' · 连续 '+streak(t)+' 天':'');
-    document.getElementById('statTxt').textContent=(m.getMonth()+1)+' 月 · '+okCount(t,m)+' 次 OK · '+passCount(t,m)+' 次 PASS';
+    document.getElementById('taskMeta').textContent=meta;
     document.getElementById('monthLabel').textContent=m.getFullYear()+' 年 '+(m.getMonth()+1)+' 月';
+
+    var st=statRange(t,mStart,mEnd>TODAY?TODAY:mEnd);
+    if(!st){
+      document.getElementById('statTxt').textContent=(m.getMonth()+1)+' 月 · 任务尚未创建';
+    }else{
+      document.getElementById('statTxt').textContent=(m.getMonth()+1)+' 月 · OK '+st.ok+' · PASS '+st.pass+' · 未打卡 '+st.blank;
+    }
 
     grid.innerHTML='';
     var first=new Date(m.getFullYear(),m.getMonth(),1);
@@ -547,8 +784,9 @@
       if(day<1||day>days){ cell.classList.add('blankc'); grid.appendChild(cell); continue; }
 
       var date=new Date(m.getFullYear(),m.getMonth(),day);
-      var rec=t.records[key(date)];
-      if(rec==='ok') cell.classList.add('ok');
+      var ks=key(date), rec=t.records[ks];
+      if(ks<t.createdAt) cell.classList.add('pre');
+      else if(rec==='ok') cell.classList.add('ok');
       else if(rec==='pass') cell.classList.add('pass');
       else if(date>TODAY) cell.classList.add('futurec');
       else if(!isRemindDay(t,date)) cell.classList.add('rest');
@@ -557,12 +795,12 @@
       if(sameDay(date,TODAY)) cell.classList.add('today');
       cell.textContent=day;
 
-      if(rec){
+      if(rec&&ks>=t.createdAt){
         var mk=document.createElement('span');
         mk.className='mk'; mk.textContent=rec==='ok'?'OK':'PASS';
         cell.appendChild(mk);
       }
-      cell.dataset.date=key(date);
+      cell.dataset.date=ks;
       cell.addEventListener('click',function(){
         var p=this.dataset.date.split('-');
         selectedDate=new Date(+p[0],+p[1]-1,+p[2]);
@@ -572,7 +810,12 @@
     }
   }
 
-  function render(){ if(state.view==='list') renderList(); else renderDetail(); renderAside(); }
+  function render(){
+    if(state.view==='list') renderList();
+    else if(state.view==='stats') renderStats();
+    else renderDetail();
+    renderAside();
+  }
 
   var mask=document.getElementById('mask');
   var sheets=['daySheet','taskSetSheet','globalSheet','newSheet'].map(function(id){return document.getElementById(id);});
@@ -581,13 +824,14 @@
 
   function openDaySheet(date){
     var t=task(state.taskId); if(!t) return;
-    var rec=t.records[key(date)];
+    var ks=key(date), rec=t.records[ks];
     document.getElementById('dayTitle').textContent=(date.getMonth()+1)+' 月 '+date.getDate()+' 日';
     document.getElementById('dayHint').textContent =
       date>TODAY ? '未来的日期不能提前打卡'
+      : (ks<t.createdAt ? '任务在这天还不存在　·　'+t.name
       : (rec ? '当前：'+(rec==='ok'?'OK':'PASS')+'　·　'+t.name
-             : (isRemindDay(t,date) ? '这条提醒没有回应，留空　·　'+t.name : '今天本来不提醒，也可以补记　·　'+t.name));
-    var fut=date>TODAY;
+             : (isRemindDay(t,date) ? '这条提醒没有回应，留空　·　'+t.name : '今天本来不提醒，也可以补记　·　'+t.name)));
+    var fut=date>TODAY||ks<t.createdAt;
     document.getElementById('pickOk').disabled=fut;
     document.getElementById('pickPass').disabled=fut;
     document.getElementById('pickClear').disabled=fut||!rec;
@@ -620,7 +864,7 @@
   function openTaskSet(){
     var t=task(state.taskId); if(!t) return;
     document.getElementById('tsTitle').textContent=t.name;
-    document.getElementById('tsHint').textContent=ruleHint(t);
+    document.getElementById('tsHint').textContent=ruleHint(t)+'　·　自 '+t.createdAt+' 起算';
     document.getElementById('tsBody').innerHTML =
         '<div class="field"><label>提醒时间</label><input type="time" id="tsTime" value="'+t.time+'"></div>'
       + '<div class="row2"><div><div class="rl">排除节假日</div><div class="rs">关闭后每天都提醒</div></div>'
@@ -680,8 +924,8 @@
   document.getElementById('newCreate').addEventListener('click',function(){
     var name=document.getElementById('newName').value.trim(); if(!name) return;
     state.tasks.push({id:'t'+Date.now(),name:name,time:document.getElementById('newTime').value||'21:00',
-      exclude:true,skipWeekend:true,skipHoliday:true,records:{}});
-    closeSheets(); renderList();
+      createdAt:key(TODAY),exclude:true,skipWeekend:true,skipHoliday:true,records:{}});
+    closeSheets(); render();
   });
 
   var notif=document.getElementById('notif'), notifTaskId=null;
@@ -715,19 +959,25 @@
   document.getElementById('coldStart').addEventListener('click',function(){
     notif.classList.remove('show'); closeSheets();
     var a=state.settings.autoOpen;
-    if(a&&task(a)) openTask(a); else backToList();
+    if(a&&task(a)) openTask(a); else { showView('list'); render(); }
   });
 
   document.getElementById('themeBtn').addEventListener('click',function(){
-    var html=document.documentElement;
-    var dark=html.getAttribute('data-theme')==='dark';
+    var html=document.documentElement, dark=html.getAttribute('data-theme')==='dark';
     html.setAttribute('data-theme',dark?'light':'dark');
-    this.textContent=dark?'切换深色（深咖）':'切换浅色（奶油）';
+    this.textContent=dark?'切换深色（黑灰）':'切换浅色（奶油）';
+    renderAside();
   });
 
-  function renderAside(){ renderNotifChips(); }
+  function renderAside(){
+    renderNotifChips();
+    var cs=getComputedStyle(document.documentElement);
+    [['t-page','--page'],['t-bg','--bg'],['t-card','--card'],['t-hair','--hair'],['t-ink3','--ink3']].forEach(function(p){
+      document.getElementById(p[0]).textContent=cs.getPropertyValue(p[1]).trim();
+    });
+  }
 
-  seed(); renderList(); renderAside();
+  seed(); showView('list'); render();
 })();
 </script>
 </body>
